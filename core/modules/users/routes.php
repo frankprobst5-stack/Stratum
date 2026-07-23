@@ -26,6 +26,9 @@ $router->get('/profile/export', [$profile, 'export']);
 $router->post('/profile/delete', [$profile, 'delete']);
 $router->post('/profile/api-tokens', [$profile, 'createToken']);
 $router->post('/profile/api-tokens/{id}/revoke', [$profile, 'revokeToken']);
+$router->post('/profile/avatar', [$profile, 'uploadAvatar']);
+$router->post('/profile/avatar/remove', [$profile, 'removeAvatar']);
+$router->get('/avatar/{userId}', [$profile, 'avatar']);
 
 $friends = new FriendsController($app);
 $router->get('/friends', [$friends, 'index']);

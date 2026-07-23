@@ -181,6 +181,28 @@ final class ArticleController
         return Response::redirect('/articles/' . $article['slug'] . '/history');
     }
 
+    /**
+     * Public, no auth guard — a featured image is shown on the public
+     * article page/front-page blocks to anyone. Filename is validated
+     * against the exact shape `ArticleService::storeFeaturedImage()`
+     * generates (32 hex chars + `.jpg`) before touching the filesystem —
+     * never trust a route param directly as a path component.
+     */
+    public function image(Request $request): Response
+    {
+        $filename = (string) $request->param('filename', '');
+        if (preg_match('/^[a-f0-9]{32}\.jpg$/', $filename) !== 1) {
+            return Response::notFound();
+        }
+
+        $path = (new ArticleService($this->app->db, $this->app->rootDir . '/storage/uploads/articles'))->absoluteImagePath($filename);
+        if (!is_file($path)) {
+            return Response::notFound();
+        }
+
+        return Response::streamFile((string) file_get_contents($path), 'image/jpeg');
+    }
+
     /** @param array<string, mixed> $row a row with a 'user_id' or 'author_id' column */
     private function authorName(AuthService $authors, array $row): string
     {

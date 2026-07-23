@@ -18,7 +18,7 @@ $scheduledAtValue = $isScheduled ? substr(str_replace(' ', 'T', $publishedAt), 0
 ?>
 <h1><?= $article === null ? 'New Article' : 'Edit Article' ?></h1>
 
-<form method="post" action="<?= e(route($formAction)) ?>">
+<form method="post" action="<?= e(route($formAction)) ?>" enctype="multipart/form-data">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
     <p>
@@ -44,9 +44,13 @@ $scheduledAtValue = $isScheduled ? substr(str_replace(' ', 'T', $publishedAt), 0
     </p>
 
     <p>
-        <label for="featured_image_url">Featured image URL</label><br>
-        <input type="url" id="featured_image_url" name="featured_image_url" value="<?= e($article['featured_image_url'] ?? '') ?>" style="width:100%; max-width:500px;" placeholder="https://...">
-        <br><small style="color:#666;">Used by the front-page "Latest Content" block when this article's category is featured there.</small>
+        <label>Featured image</label><br>
+        <?php if (!empty($article['featured_image_url'])): ?>
+            <img src="<?= e($article['featured_image_url']) ?>" alt="" style="max-width:240px; max-height:135px; display:block; margin:0.35rem 0; border-radius:4px;">
+            <label><input type="checkbox" name="remove_featured_image" value="1"> Remove current image</label><br>
+        <?php endif; ?>
+        <input type="file" name="featured_image" accept="image/jpeg,image/png,image/gif,image/webp">
+        <br><small style="color:#666;">JPEG, PNG, GIF, or WebP, up to 10MB. Used by the front-page "Latest Content" block when this article's category is featured there.</small>
     </p>
 
     <?php if ($showTags): ?>

@@ -11,7 +11,15 @@ use Stratum\Modules\Users\AuthService;
 /** Lives in services/ (not blocks/) — ModuleManager::boot() only requires services/ and controllers/, same standing gotcha every other block class this session documents. */
 final class ActivityFeedBlock implements Block, CardBlock
 {
-    private const DISPLAY_LIMIT = 8;
+    /**
+     * 8 → 5 (2026-07-23) to match every sibling front-page block's
+     * default cap — "Recent Activity" was visibly the tallest card on
+     * the homepage with no config knob to shrink it. Reads through the
+     * existing viewAllUrl() → /activity link for anything past the cap,
+     * same "cap it, rely on the read-more link" pattern already used
+     * everywhere else rather than adding a scrollbar.
+     */
+    private const DISPLAY_LIMIT = 5;
 
     public function __construct(
         private readonly ActivityService $activity,

@@ -16,7 +16,11 @@
         <?php foreach ($category['files'] as $file): ?>
             <?php $version = $file['currentVersion']; ?>
             <div class="strat-list-row">
-                <div class="strat-list-row-icon" aria-hidden="true">&#128196;</div>
+                <?php if (!empty($file['preview_image_url'])): ?>
+                    <img src="<?= e($file['preview_image_url']) ?>" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px;flex-shrink:0;">
+                <?php else: ?>
+                    <div class="strat-list-row-icon" aria-hidden="true">&#128196;</div>
+                <?php endif; ?>
                 <div class="strat-list-row-main">
                     <div class="strat-list-row-title">
                         <a href="<?= e(route('/downloads/files/' . $file['id'])) ?>"><?= e($file['title']) ?></a>

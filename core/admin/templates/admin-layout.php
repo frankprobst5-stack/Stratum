@@ -6,6 +6,7 @@
  * @var array<int, array{label: string, route: string, capability: string}> $moduleAdminNav each capability-filtered for the current admin
  * @var string $currentPath
  * @var string $csrfToken
+ * @var string $accentColor
  *
  * The admin panel's own chrome — distinct from the public site's
  * layout.php, per the confirmed "modernized e107" direction
@@ -35,7 +36,7 @@ $routeGroups = [
     '/admin/ticker' => 'Site Tools', '/admin/rss' => 'Site Tools',
 ];
 
-$sections = ['Content' => [], 'Community' => [], 'Commerce' => [], 'Site Tools' => [], 'System' => []];
+$sections = ['Content' => [], 'Community' => [], 'Commerce' => [], 'Site Tools' => [], 'Users' => [], 'System' => []];
 
 foreach ($moduleAdminNav as $item) {
     $group = 'Site Tools';
@@ -48,15 +49,27 @@ foreach ($moduleAdminNav as $item) {
     $sections[$group][] = $item;
 }
 
+/**
+ * Users/Roles & Permissions/Badges split out of System into their own
+ * section (2026-07-23) — "consolidate user permissions and user data in
+ * one place, easier for an admin to keep an eye on users" per direct
+ * request. Everything else about user *account actions* (not covered by
+ * a module manifest, e.g. moderation) stays wherever it already was —
+ * this is specifically the three items that were previously scattered
+ * inside System.
+ */
+$sections['Users'] = [
+    ['label' => 'Users', 'route' => '/admin/users'],
+    ['label' => 'Roles & Permissions', 'route' => '/admin/roles'],
+    ['label' => 'Badges', 'route' => '/admin/badges'],
+];
+
 $sections['System'] = [
     ['label' => 'Modules', 'route' => '/admin/modules'],
     ['label' => 'Themes', 'route' => '/admin/themes'],
     ['label' => 'Block Placements', 'route' => '/admin/blocks'],
     ['label' => 'Menu Builder', 'route' => '/admin/menu'],
     ['label' => 'Site Settings', 'route' => '/admin/settings'],
-    ['label' => 'Users', 'route' => '/admin/users'],
-    ['label' => 'Badges', 'route' => '/admin/badges'],
-    ['label' => 'Roles & Permissions', 'route' => '/admin/roles'],
     ['label' => 'System Update', 'route' => '/admin/system/update'],
     ['label' => 'System Health', 'route' => '/admin/system/health'],
     ['label' => 'Logs', 'route' => '/admin/system/logs'],
@@ -73,7 +86,7 @@ $sections = array_filter($sections, static fn (array $items): bool => $items !==
  * by one for a chrome pass). */
 $sectionIcons = [
     'Content' => "\u{1F4C4}", 'Community' => "\u{1F465}", 'Commerce' => "\u{1F4B3}",
-    'Site Tools' => "\u{1F6E0}\u{FE0F}", 'System' => "\u{2699}\u{FE0F}",
+    'Site Tools' => "\u{1F6E0}\u{FE0F}", 'Users' => "\u{1F464}", 'System' => "\u{2699}\u{FE0F}",
 ];
 
 $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser['username'], 0, 2)) : '';
@@ -86,7 +99,8 @@ $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser[
     <title>Admin — <?= e($siteName) ?></title>
     <link rel="icon" type="image/png" href="/assets/images/favicon.png">
     <link rel="apple-touch-icon" href="/assets/images/icon-circle.png">
-    <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
+    <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
+    <style>:root { --strat-accent: <?= e($accentColor) ?>; }</style>
 </head>
 <body class="sc-root">
 <header class="sc-header">
@@ -111,18 +125,48 @@ $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser[
 <div class="sc-dashboard-layout">
     <nav class="sc-sidebar">
         <?php foreach ($sections as $sectionName => $items): ?>
-            <div class="sc-sidebar-group">
-                <div class="sc-sidebar-label"><?= $sectionIcons[$sectionName] ?? '' ?> <?= e($sectionName) ?></div>
-                <?php foreach ($items as $item): ?>
-                    <a class="sc-sidebar-item<?= str_starts_with($currentPath, $item['route']) ? ' active' : '' ?>" href="<?= e(route($item['route'])) ?>">
-                        <?= e($item['label']) ?>
-                    </a>
-                <?php endforeach; ?>
+            <div class="sc-sidebar-group" data-sidebar-section="<?= e($sectionName) ?>">
+                <button type="button" class="sc-sidebar-label" data-sidebar-toggle>
+                    <span><?= $sectionIcons[$sectionName] ?? '' ?> <?= e($sectionName) ?></span>
+                    <span class="sc-sidebar-chevron" aria-hidden="true">&#9662;</span>
+                </button>
+                <div class="sc-sidebar-group-items">
+                    <?php foreach ($items as $item): ?>
+                        <a class="sc-sidebar-item<?= str_starts_with($currentPath, $item['route']) ? ' active' : '' ?>" href="<?= e(route($item['route'])) ?>">
+                            <?= e($item['label']) ?>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
             </div>
         <?php endforeach; ?>
     </nav>
 
     <main class="sc-container" style="flex:1;min-width:0;"><?= $content ?></main>
 </div>
+<script>
+(function () {
+    // Collapse state persists per section (localStorage) across page
+    // loads — this chrome re-renders fully on every navigation (no
+    // SPA), so without persistence a collapsed section would silently
+    // re-expand on every click-through. The section containing the
+    // current page always renders expanded regardless of stored state
+    // (server-side, via PHP above) — restoring a stale "collapsed" here
+    // would otherwise hide the page you're actually on.
+    var STORAGE_PREFIX = 'sc-sidebar-collapsed:';
+    document.querySelectorAll('.sc-sidebar-group').forEach(function (group) {
+        var section = group.dataset.sidebarSection;
+        var hasActiveItem = !!group.querySelector('.sc-sidebar-item.active');
+        if (!hasActiveItem && localStorage.getItem(STORAGE_PREFIX + section) === '1') {
+            group.classList.add('collapsed');
+        }
+
+        var toggle = group.querySelector('[data-sidebar-toggle]');
+        toggle.addEventListener('click', function () {
+            var collapsed = group.classList.toggle('collapsed');
+            localStorage.setItem(STORAGE_PREFIX + section, collapsed ? '1' : '0');
+        });
+    });
+})();
+</script>
 </body>
 </html>

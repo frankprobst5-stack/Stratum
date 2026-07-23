@@ -64,7 +64,6 @@ final class SettingsController extends AdminController
             'accentColor' => $this->getSetting('theme_accent_color', '#2f6fed'),
             'fontStack' => $this->getSetting('theme_font_stack', 'system'),
             'fontStackOptions' => FontStacks::OPTIONS,
-            'darkMode' => $this->getSetting('theme_dark_mode', 'off'),
             'csrfToken' => $this->app->session->csrfToken(),
             'saved' => $request->query('saved') === '1',
             'bannerError' => $request->query('banner_error') === '1',
@@ -102,9 +101,6 @@ final class SettingsController extends AdminController
 
         $fontStack = (string) $request->input('theme_font_stack', 'system');
         $this->setSetting('theme_font_stack', FontStacks::isValid($fontStack) ? $fontStack : 'system');
-
-        $darkMode = (string) $request->input('theme_dark_mode', 'off');
-        $this->setSetting('theme_dark_mode', in_array($darkMode, ['off', 'on', 'auto'], true) ? $darkMode : 'off');
 
         return Response::redirect('/admin/settings?saved=1');
     }

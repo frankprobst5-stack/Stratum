@@ -7,6 +7,7 @@ namespace Stratum\Modules\Downloads;
 use Stratum\Core\ClamAvScanner;
 use Stratum\Core\Database;
 use Stratum\Core\FileUploadValidator;
+use Stratum\Core\ImageThumbnailer;
 use Stratum\Core\Slug;
 
 final class DownloadService
@@ -24,15 +25,29 @@ final class DownloadService
         'application/zip' => 'zip',
     ];
 
+    /** Distinct from ALLOWED_MIME_EXTENSIONS above — a preview image must actually be an image, unlike the download file itself which only sometimes is. */
+    private const ALLOWED_PREVIEW_MIME_EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+    ];
+
+    private const PREVIEW_THUMBNAIL_WIDTH = 300; // matches ClassifiedsService's THUMBNAIL_WIDTH — same "listing thumbnail" shape
+
     private readonly FileUploadValidator $validator;
+    private readonly FileUploadValidator $previewValidator;
     private readonly ClamAvScanner $scanner;
+    private readonly ImageThumbnailer $thumbnailer;
 
     public function __construct(
         private readonly Database $db,
         private readonly string $storageDir
     ) {
         $this->validator = new FileUploadValidator(self::MAX_SIZE, self::ALLOWED_MIME_EXTENSIONS);
+        $this->previewValidator = new FileUploadValidator(self::MAX_SIZE, self::ALLOWED_PREVIEW_MIME_EXTENSIONS);
         $this->scanner = new ClamAvScanner();
+        $this->thumbnailer = new ImageThumbnailer();
     }
 
     /**
@@ -42,6 +57,62 @@ final class DownloadService
     public function validateUpload(array $fileEntry): ?array
     {
         return $this->validator->validate($fileEntry);
+    }
+
+    /**
+     * @param array{name: string, type: string, tmp_name: string, error: int, size: int} $fileEntry
+     * @return array{tmpPath: string, originalName: string, mimeType: string, extension: string, size: int}|null
+     */
+    public function validatePreviewImageUpload(array $fileEntry): ?array
+    {
+        return $this->previewValidator->validate($fileEntry);
+    }
+
+    /**
+     * Random filename in the same top-level storage dir as the real
+     * download files (a distinct `preview/` prefix keeps them visually
+     * separable on disk, not that anything parses the path back apart)
+     * — always re-encoded to JPEG regardless of source format, the same
+     * simplification article/avatar upload made tonight.
+     *
+     * @param array{tmpPath: string, originalName: string, mimeType: string, extension: string, size: int} $validated
+     */
+    public function storePreviewImage(array $validated): string
+    {
+        $dir = "{$this->storageDir}/preview";
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.jpg';
+        $this->thumbnailer->make($validated['tmpPath'], $validated['mimeType'], "{$dir}/{$filename}", self::PREVIEW_THUMBNAIL_WIDTH);
+
+        return '/download-preview/' . $filename;
+    }
+
+    public function deletePreviewImage(?string $url): void
+    {
+        if ($url === null || !str_starts_with($url, '/download-preview/')) {
+            return;
+        }
+
+        $path = "{$this->storageDir}/preview/" . basename($url);
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+
+    public function absolutePreviewImagePath(string $filename): string
+    {
+        return "{$this->storageDir}/preview/{$filename}";
+    }
+
+    public function setPreviewImage(int $fileId, ?string $url): void
+    {
+        $this->db->execute(
+            'UPDATE ' . $this->db->table('downloads_files') . ' SET preview_image_url = :url WHERE id = :id',
+            ['url' => $url, 'id' => $fileId]
+        );
     }
 
     /** @return array<int, array{id: int, name: string, slug: string}> */

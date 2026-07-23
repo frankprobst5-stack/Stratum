@@ -124,7 +124,39 @@ final class DownloadsController
         $user = $this->app->auth->user();
         $fileId = $service->createFile($categoryId, $title, (string) $request->input('description', ''), (int) $user['id'], $validated);
 
+        // Optional, best-effort — an invalid/missing preview image never
+        // blocks the actual upload it's just decorating, same tradeoff
+        // ArticlesAdminController::resolveFeaturedImageUrl() made tonight.
+        $previewEntry = $request->file('preview_image');
+        if ($previewEntry !== null) {
+            $validatedPreview = $service->validatePreviewImageUpload($previewEntry);
+            if ($validatedPreview !== null) {
+                $service->setPreviewImage($fileId, $service->storePreviewImage($validatedPreview));
+            }
+        }
+
         return Response::redirect('/downloads/files/' . $fileId);
+    }
+
+    /**
+     * Public, no auth guard — a preview image is shown on the public
+     * downloads listing to anyone. Filename validated against the exact
+     * shape `DownloadService::storePreviewImage()` generates before
+     * touching the filesystem.
+     */
+    public function previewImage(Request $request): Response
+    {
+        $filename = (string) $request->param('filename', '');
+        if (preg_match('/^[a-f0-9]{32}\.jpg$/', $filename) !== 1) {
+            return Response::notFound();
+        }
+
+        $path = (new DownloadService($this->app->db, $this->storageDir()))->absolutePreviewImagePath($filename);
+        if (!is_file($path)) {
+            return Response::notFound();
+        }
+
+        return Response::streamFile((string) file_get_contents($path), 'image/jpeg');
     }
 
     public function addVersion(Request $request): Response

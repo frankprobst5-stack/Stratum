@@ -53,6 +53,6 @@ final class TickerBlock implements Block
             JS
             : '';
 
-        return '<div class="strat-ticker" style="padding:0.5rem 1rem;background:#12141c;">' . $items . '</div>' . $rotator;
+        return '<div class="strat-ticker" style="padding:0.5rem 1rem;background:var(--strat-bg);">' . $items . '</div>' . $rotator;
     }
 }

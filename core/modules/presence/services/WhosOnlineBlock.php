@@ -20,22 +20,23 @@ final class WhosOnlineBlock implements Block, CardBlock
     {
     }
 
-    /** @param array<string, mixed> $config */
+    /**
+     * Numbers only, no username list — dropped 2026-07-23 per direct
+     * request ("keep the area simple"), most visible in this block's
+     * `header`-region placement right under the banner. The summary
+     * itself was already a link to `/online` for anyone who wants the
+     * real list, so nothing else needed to stay reachable.
+     * @param array<string, mixed> $config
+     */
     public function render(array $config): string
     {
-        $members = $this->presence->onlineMembers();
+        $memberCount = count($this->presence->onlineMembers());
         $guestCount = $this->presence->guestCount();
 
-        $names = implode(', ', array_map(
-            static fn (array $m): string => e($m['username']),
-            $members
-        ));
-
-        $summary = count($members) . ' member' . (count($members) === 1 ? '' : 's') . ', ' . $guestCount . ' guest' . ($guestCount === 1 ? '' : 's') . ' online';
+        $summary = $memberCount . ' member' . ($memberCount === 1 ? '' : 's') . ', ' . $guestCount . ' guest' . ($guestCount === 1 ? '' : 's') . ' online';
 
         return '<div class="strat-whos-online" style="padding:0.5rem 1rem; font-size:0.85rem;">'
             . '<a href="/online" style="text-decoration:none; color:inherit;">' . e($summary) . '</a>'
-            . ($names !== '' ? '<div style="color:var(--strat-muted-text);">' . $names . '</div>' : '')
             . '</div>';
     }
 

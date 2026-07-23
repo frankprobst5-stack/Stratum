@@ -5,9 +5,7 @@
   "core": false,
   "requires": ["users"],
   "provides_capabilities": [],
-  "nav": [
-    { "label": "Bookmarks", "route": "/bookmarks" }
-  ],
+  "nav": [],
   "admin_nav": [],
   "blocks": []
 }

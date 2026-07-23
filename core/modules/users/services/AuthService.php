@@ -118,20 +118,41 @@ final class AuthService implements AuthServiceInterface
         return $row['name'] ?? null;
     }
 
-    public function updateProfile(int $userId, string $aboutMe, string $avatarUrl, string $signature = '', string $bannerUrl = ''): void
+    /**
+     * avatar_url deliberately isn't a param here — it moved to its own
+     * updateAvatarUrl() below (2026-07-23) once avatar upload became a
+     * real feature with its own dedicated form/action, rather than a
+     * plain text field living inside this same general-purpose save.
+     */
+    public function updateProfile(int $userId, string $aboutMe, string $signature = '', string $bannerUrl = ''): void
     {
         $this->db->execute(
             'UPDATE ' . $this->db->table('users') . '
-             SET about_me = :about_me, avatar_url = :avatar_url, signature = :signature, banner_url = :banner_url, updated_at = :now
+             SET about_me = :about_me, signature = :signature, banner_url = :banner_url, updated_at = :now
              WHERE id = :id',
             [
                 'about_me' => $aboutMe === '' ? null : $aboutMe,
-                'avatar_url' => $avatarUrl === '' ? null : $avatarUrl,
                 'signature' => $signature === '' ? null : mb_substr($signature, 0, 500),
                 'banner_url' => $bannerUrl === '' ? null : $bannerUrl,
                 'now' => date('Y-m-d H:i:s'),
                 'id' => $userId,
             ]
+        );
+    }
+
+    /**
+     * Owns avatar_url exclusively — set to an internal `/avatar/{id}`
+     * path by ProfileController::uploadAvatar(), or null by
+     * removeAvatar(). A pre-existing pasted external URL (the old
+     * behavior, before real upload existed) is left untouched by every
+     * other write path, so accounts that already had one keep working
+     * unless the user explicitly uploads or removes.
+     */
+    public function updateAvatarUrl(int $userId, ?string $avatarUrl): void
+    {
+        $this->db->execute(
+            'UPDATE ' . $this->db->table('users') . ' SET avatar_url = :avatar_url, updated_at = :now WHERE id = :id',
+            ['avatar_url' => $avatarUrl, 'now' => date('Y-m-d H:i:s'), 'id' => $userId]
         );
     }
 

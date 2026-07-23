@@ -21,6 +21,8 @@
 <div style="display:flex; align-items:center; gap:1rem;">
     <?php if (!empty($member['avatar_url'])): ?>
         <img src="<?= e($member['avatar_url']) ?>" alt="" style="width:64px; height:64px; border-radius:50%; object-fit:cover;">
+    <?php else: ?>
+        <span class="strat-avatar" style="width:64px; height:64px; font-size:1.3rem;"><?= e(strtoupper(substr((string) $member['username'], 0, 2))) ?></span>
     <?php endif; ?>
     <div>
         <h1 style="margin:0;"><?= e($member['username']) ?></h1>

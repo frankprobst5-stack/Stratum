@@ -14,6 +14,7 @@ $public = new ArticleController($app);
 $admin = new ArticlesAdminController($app);
 
 $router->get('/articles', [$public, 'index']);
+$router->get('/article-image/{filename}', [$public, 'image']);
 $router->get('/articles/{slug}/history', [$public, 'history']);
 $router->get('/articles/{slug}/history/{revisionId}', [$public, 'showRevision']);
 $router->post('/articles/{slug}/history/{revisionId}/restore', [$public, 'restoreRevision']);

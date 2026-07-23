@@ -56,7 +56,7 @@ final class App
     {
         $settingsRows = $this->db->fetchAll(
             'SELECT `key`, `value` FROM ' . $this->db->table('core_settings')
-                . " WHERE `key` IN ('site_name', 'site_description', 'og_default_image', 'header_banner_ext', 'theme_accent_color', 'theme_font_stack', 'theme_dark_mode')"
+                . " WHERE `key` IN ('site_name', 'site_description', 'og_default_image', 'header_banner_ext', 'theme_accent_color', 'theme_font_stack')"
         );
         $settings = array_column($settingsRows, 'value', 'key');
         $siteName = $settings['site_name'] ?? 'Stratum CMS';
@@ -72,10 +72,6 @@ final class App
             $accentColor = '#2f6fed';
         }
         $fontStackCss = FontStacks::cssFor($settings['theme_font_stack'] ?? 'system');
-        $darkMode = $settings['theme_dark_mode'] ?? 'off';
-        if (!in_array($darkMode, ['off', 'on', 'auto'], true)) {
-            $darkMode = 'off';
-        }
 
         if (str_starts_with($request->path(), '/admin')) {
             $moduleAdminNav = array_values(array_filter(
@@ -90,6 +86,7 @@ final class App
                 'moduleAdminNav' => $moduleAdminNav,
                 'currentPath' => $request->path(),
                 'csrfToken' => $this->session->csrfToken(),
+                'accentColor' => $accentColor,
             ]);
         }
 
@@ -137,7 +134,6 @@ final class App
                 : '/assets/images/logo-wide.png',
             'accentColor' => $accentColor,
             'fontStackCss' => $fontStackCss,
-            'darkMode' => $darkMode,
         ]);
     }
 

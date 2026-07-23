@@ -9,9 +9,7 @@
     "calendar.rsvp",
     "calendar.manage"
   ],
-  "nav": [
-    { "label": "Calendar", "route": "/calendar" }
-  ],
+  "nav": [],
   "admin_nav": [
     { "label": "Calendar", "route": "/admin/calendar", "capability": "calendar.manage" }
   ],

@@ -5,6 +5,7 @@
  * @var string $csrfToken
  * @var bool $saved
  * @var ?string $deleteError
+ * @var bool $avatarError
  * @var array<int, array<string, mixed>> $apiTokens newest first, active and revoked
  * @var ?string $newToken the raw value of a just-created token — shown exactly once
  */
@@ -17,6 +18,10 @@
 
 <?php if ($deleteError !== null): ?>
     <p style="color:#b00020;"><?= e($deleteError) ?></p>
+<?php endif; ?>
+
+<?php if ($avatarError): ?>
+    <p style="color:#b00020;">Couldn't use that image — must be a JPEG, PNG, or WebP under 3MB.</p>
 <?php endif; ?>
 
 <?php if (!empty($user['banner_url'])): ?>
@@ -32,7 +37,32 @@
    <?php endif; ?>
 </p>
 
-<p><a href="<?= e(route('/members/' . $user['username'])) ?>">View public profile</a> &middot; <a href="<?= e(route('/friends')) ?>">Friends</a></p>
+<p><a href="<?= e(route('/members/' . $user['username'])) ?>">View public profile</a> &middot; <a href="<?= e(route('/friends')) ?>">Friends</a> &middot; <a href="<?= e(route('/bookmarks')) ?>">Bookmarks</a></p>
+
+<p>
+    <label>Avatar</label><br>
+    <div style="display:flex; align-items:center; gap:1rem; margin-top:0.35rem;">
+        <?php if (!empty($user['avatar_url'])): ?>
+            <img src="<?= e($user['avatar_url']) ?>" alt="" style="width:64px; height:64px; border-radius:50%; object-fit:cover;">
+        <?php else: ?>
+            <span class="strat-avatar" style="width:64px; height:64px; font-size:1.3rem;"><?= e(strtoupper(substr((string) $user['username'], 0, 2))) ?></span>
+        <?php endif; ?>
+        <div>
+            <form method="post" action="<?= e(route('/profile/avatar')) ?>" enctype="multipart/form-data" style="display:inline;">
+                <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required>
+                <button type="submit">Upload</button>
+            </form>
+            <?php if (!empty($user['avatar_url'])): ?>
+                <form method="post" action="<?= e(route('/profile/avatar/remove')) ?>" style="display:inline;" onsubmit="return confirm('Remove your avatar?');">
+                    <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                    <button type="submit">Remove</button>
+                </form>
+            <?php endif; ?>
+            <br><small style="color:#666;">JPEG, PNG, or WebP, up to 3MB.</small>
+        </div>
+    </div>
+</p>
 
 <form method="post" action="<?= e(route('/profile')) ?>">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -40,11 +70,6 @@
     <p>
         <label for="about_me">About me</label><br>
         <textarea id="about_me" name="about_me" rows="4" cols="50"><?= e($user['about_me'] ?? '') ?></textarea>
-    </p>
-
-    <p>
-        <label for="avatar_url">Avatar URL</label><br>
-        <input type="text" id="avatar_url" name="avatar_url" value="<?= e($user['avatar_url'] ?? '') ?>" style="width:100%;max-width:400px;">
     </p>
 
     <p>

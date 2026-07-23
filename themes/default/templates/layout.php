@@ -19,32 +19,8 @@
  * @var array<string, mixed>|null $currentUser (App::renderPage())
  * @var string $accentColor hex color, e.g. "#2f6fed" (App::renderPage(), Stage 8 color/typography manager)
  * @var string $fontStackCss a resolved CSS font-family value from Stratum\Core\FontStacks (App::renderPage())
- * @var string $darkMode 'off' | 'on' | 'auto' (App::renderPage(), Stage 8 dark mode)
  */
 $fullTitle = $pageTitle !== null ? "{$pageTitle} — {$siteName}" : $siteName;
-
-/**
- * Dark mode (Stage 8) — three admin-chosen modes. Since 2026-07-19's
- * design-system pass, both the light and dark palettes are static CSS
- * in assets/css/theme.css (real design constants, not per-install
- * settings — only --strat-accent/--strat-font are). This file's whole
- * job is now just choosing which server-set <html> attributes to emit:
- *   'off' — no attributes at all. Nothing in theme.css ever matches
- *     dark without an explicit data-theme="dark" or the auto-mode
- *     marker below, so this is unconditionally always light.
- *   'on' — data-theme="dark" directly, server-side. No JS at all;
- *     theme.css's `:root[data-theme="dark"]` rule does the rest.
- *   'auto' — data-dark-mode="auto" (theme.css's OS-preference media
- *     query only fires under this marker, so 'off' sites are never
- *     accidentally pulled into dark by a visitor's OS setting) plus the
- *     FOUC-prevention script below, which stamps the actual data-theme
- *     from localStorage/matchMedia before first paint.
- */
-$htmlAttrs = match ($darkMode) {
-    'on' => ' data-theme="dark"',
-    'auto' => ' data-dark-mode="auto"',
-    default => '',
-};
 
 /**
  * Top nav redesign, 2026-07-18 (reference mockup): a curated set of
@@ -71,13 +47,12 @@ $navIcons = [
     '/downloads' => "\u{2B07}\u{FE0F}",
 ];
 $fallbackNavIcon = "\u{1F517}";
-$themeToggleIcon = "\u{1F313}";
 
 $isActiveRoute = static fn (string $route): bool => $route === '/' ? $currentPath === '/' : str_starts_with($currentPath, $route);
 $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser['username'], 0, 2)) : '';
 ?>
 <!doctype html>
-<html lang="en"<?= raw($htmlAttrs) ?>>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -108,39 +83,15 @@ $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser[
     <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="<?= e($accentColor) ?>">
-    <link rel="stylesheet" href="/assets/css/theme.css?v=6">
+    <link rel="stylesheet" href="/assets/css/theme.css?v=11">
     <?php /* CSS integration (2026-07-21) — the header/nav below is restyled onto this; everything else on the page still runs on theme.css until its own turn comes. See docs/roadmap.md's CSS Integration entries. */ ?>
-    <link rel="stylesheet" href="/assets/css/dashboard.css?v=3">
+    <link rel="stylesheet" href="/assets/css/dashboard.css?v=10">
     <?php /* raw(), not e(): <style> is an HTML5 "raw text" element — entities like &quot; are NOT decoded inside it, so escaping a quoted font name (e.g. "Times New Roman") would emit literal &quot; characters and break the declaration. Safe here because $fontStackCss only ever comes from FontStacks::cssFor()'s own fixed, hardcoded OPTIONS map — never directly from user input. Only these two values are genuinely per-install-dynamic — everything else lives in theme.css, see docs/design-system.md. */ ?>
     <style>:root { --strat-accent: <?= e($accentColor) ?>; --strat-font: <?= raw($fontStackCss) ?>; }</style>
-    <?php if ($darkMode === 'auto'): ?>
-        <?php
-        /**
-         * Stamps data-theme on <html> from localStorage (a visitor's prior
-         * manual toggle) or, failing that, matchMedia — BEFORE <body>
-         * starts parsing, so the correct palette is already active on the
-         * very first paint (no flash of the wrong theme). Must be a plain
-         * synchronous inline <script> here in <head>, not deferred/async
-         * and not moved to the external bbcode-toolbar.js file — either
-         * of those would let the browser paint with the default (light)
-         * palette first, then visibly flip.
-         */
-        ?>
-        <script>
-            (function () {
-                var stored = localStorage.getItem('strat-theme');
-                var theme = stored || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-            })();
-        </script>
-    <?php endif; ?>
 </head>
 <body>
 <header class="sc-header">
-    <a class="sc-header-brand" href="<?= e(route('/')) ?>">
-        <img src="/assets/images/icon-circle.png" alt="" style="height:1.6rem;width:auto;">
-        <?= e($siteName) ?>
-    </a>
+    <?php /* Top-left wordmark + logo removed 2026-07-23 per direct request — "Home" is already the first primary nav item, so a way back to the homepage isn't lost. Admin side keeps its own brand slot (core/admin/templates/admin-layout.php), untouched. */ ?>
     <nav class="sc-topbar-nav">
         <ul>
             <?php foreach ($primaryNav as $item): ?>
@@ -193,11 +144,6 @@ $userInitials = $currentUser !== null ? strtoupper(substr((string) $currentUser[
             <?php endforeach; ?>
             <a href="<?= e(route('/login')) ?>" class="sc-topbar-cta">Log in</a>
         <?php endif; ?>
-        <?php if ($darkMode === 'auto'): ?>
-            <button type="button" class="strat-header-icon" id="strat-theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-                <span aria-hidden="true"><?= $themeToggleIcon ?></span>
-            </button>
-        <?php endif; ?>
     </div>
 </header>
 <div class="site-banner">
@@ -233,6 +179,7 @@ $layoutColumns = trim((trim($sidebarLeftHtml) !== '' ? '200px ' : '') . '1fr' . 
 
 <footer>
     <?= $blocks->renderRegion('footer', $currentPath) ?>
+    <p>&copy; <?= date('Y') ?> <?= e($siteName) ?>. All rights reserved.</p>
     <p>
         Powered by
         <img src="/assets/images/icon-circle.png" alt="Stratum CMS" style="height:1.1em; width:auto; vertical-align:-0.2em; margin:0 0.2em;">
@@ -287,22 +234,5 @@ if ('serviceWorker' in navigator) {
     });
 }
 </script>
-<?php if ($darkMode === 'auto'): ?>
-<script>
-(function () {
-    var toggle = document.getElementById('strat-theme-toggle');
-    if (!toggle) {
-        return;
-    }
-    toggle.addEventListener('click', function () {
-        var current = document.documentElement.getAttribute('data-theme')
-            || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        var next = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('strat-theme', next);
-    });
-})();
-</script>
-<?php endif; ?>
 </body>
 </html>

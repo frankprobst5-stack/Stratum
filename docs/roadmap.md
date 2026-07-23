@@ -7687,6 +7687,600 @@ the highest-leverage single change available; per-block internal markup
 is real future work, same incremental sequencing as everything else in
 this rewrite.
 
+## CSS Integration, Contrast Fix: dashboard.css tokens (2026-07-22)
+
+**Why**: user's direct complaint after using the reskinned admin
+dashboard live — "I know there are blocks everywhere but my eyes can't
+pull out the subtle colors... all I see is white." Traced to real
+numbers, not just perception: `--sc-bg-page` (#f4f6f9) and `--sc-bg-card`
+(#ffffff) were only ~2% apart in lightness, `.sc-card` had no border at
+all (relying solely on a near-invisible `rgba(0,0,0,.05)` shadow), and
+internal dividers (`--sc-border-light`, #f1f5f9) were nearly the same
+color as the card background. Independently corroborated by a second
+AI's review of the same live site, which flagged the same
+`--sc-primary`/`--strat-accent` split (not yet bridged — separate future
+item) and recommended a page-header-bar/list-density pass matching the
+CMS research's own findings from the same day.
+
+**What changed** (`public/assets/css/dashboard.css`, `?v=3` → `?v=4`):
+`--sc-bg-page` #f4f6f9 → #e7ebf1; `--sc-border-color` #e2e8f0 → #d4dbe4;
+`--sc-border-light` #f1f5f9 → #e6eaf0; `.sc-card` gained an explicit
+`border: 1px solid var(--sc-border-color)`; `.sc-stat-box`'s border
+upgraded from `--sc-border-light` to the now-stronger `--sc-border-color`;
+`--sc-shadow-md` alpha roughly doubled (0.05 → 0.09/0.07, base color
+switched from pure black to `rgb(15,23,42)` to match the design system's
+own ink color). Dark mode's tokens were already sufficiently distinct
+and left untouched.
+
+**Verification**: live on `/admin` as `modtest_admin`. Confirmed via
+`preview_eval` computed styles (screenshot capture was unreliable this
+session, same as noted in the Third Slice entry) — `.sc-root`
+background resolves to `rgb(231, 235, 241)` (#e7ebf1, the new page
+color), `.sc-card` resolves to a real `1px solid rgb(212, 219, 228)`
+border plus the strengthened box-shadow, both distinct from the
+`rgb(255, 255, 255)` card background. `dashboard.css?v=4` confirmed
+loading over the network tab, not a stale cached `?v=3`.
+
+**Deliberately not done in this pass**: the `--sc-primary`/
+`--strat-accent` bridge (admin accent color still hardcoded sky-blue,
+doesn't follow the site's configured accent) and the list/row density
+pass on remaining unstyled content pages (articles, login/register,
+downloads/wiki/classifieds indexes) — both queued as the next slice,
+informed by the CMS research synthesis (e107's `listgroup`/`cardmenu`
+row pattern, SMF's row-state tinting) plus the second AI review's
+independent convergence on the same gap.
+
+## CSS Integration, Two More Contrast Fixes (2026-07-22)
+
+**Why**: two more issues found live within minutes of the contrast fix
+above — (1) user asked for a stronger visual edge than a thin gray
+border gives ("a thick colored line around the block... edging"), and
+(2) a screenshot of the public front page showed stacked blocks in the
+same column touching directly with no gap, reading as one fused panel
+rather than distinct cards.
+
+**Fix 1 — colored card edge** (`public/assets/css/dashboard.css`,
+`?v=4` → `?v=5`): `.sc-card` and `.sc-stat-box` both changed from a
+neutral `1px solid var(--sc-border-color)` to `2px solid
+var(--sc-primary)` — every card/stat box on both the admin dashboard and
+the (already-migrated) front-page block cards now gets a full accent-
+colored frame, not just a gray outline. Verified via `preview_eval`
+computed style: `border-color: rgb(2, 132, 199)` (`--sc-primary`),
+`border-width: 2px`, on both `/admin` and `/`.
+
+**Fix 2 — spacing between stacked front-page blocks**
+(`public/assets/css/theme.css`, `?v=6` → `?v=7`): root cause was the
+Third Slice's class rename — `BlockRegistry::wrapCard()` used to emit
+`.strat-block-card` (which had its own `margin-bottom: 1rem` /
+`:last-child { margin-bottom: 0 }` pair, `theme.css` line ~230) but now
+emits `.sc-card`, which has no margin at all (by design — the admin
+dashboard's `.sc-dashboard-grid` uses grid `gap` for spacing instead).
+`.strat-front-col`, the plain stacked container the front page uses, has
+no grid gap of its own, so migrated cards started touching directly.
+Added a scoped rule instead of adding margin to `.sc-card` globally
+(which would have double-spaced the admin dashboard's grid cells):
+`.strat-front-col > .sc-card { margin-bottom: 1.5rem; }` +
+`:last-child { margin-bottom: 0; }`, same pattern the old
+`.strat-block-card` rule already used. Verified via `preview_eval`
+across all three front-page columns: every card computed `marginBottom:
+"24px"` except the last card in each column (`"0px"`), 13 cards checked
+across 3 columns.
+
+**Deliberately not done**: the `--sc-primary`/`--strat-accent` bridge
+carried forward from the previous entry, still open — the colored
+border above makes that gap more visible (every card edge is the same
+hardcoded blue regardless of the site's configured accent color), so
+it's now the highest-priority remaining item in this thread rather than
+just a nice-to-have.
+
+## CSS Integration, Default Palette Overhaul: Dark-by-Design (2026-07-22)
+
+**Why**: direct user request, describing the new default look in terms
+of three colors already visible on the live site rather than raw hex —
+"box trim color match the link bar color", "page background match the
+bar color that's under the banner", "the block color a mid grey or
+slate". Applied to both admin and public per an explicit follow-up
+question ("admin side and user side??").
+
+**What changed**: three colors, sourced from what was already on
+screen rather than invented —
+- **Trim/border** → the header/nav bar's own color, `#0f172a`.
+  `dashboard.css` gained a new `--sc-header-bg` variable so `.sc-header`
+  and `--sc-border-color` both derive from the same source instead of
+  two hardcoded values that could drift; `.sc-card`/`.sc-stat-box`
+  border repointed from the previous `--sc-primary` (blue) to
+  `--sc-border-color` (now navy).
+- **Page background** → the ticker bar's color, `#12141c`.
+  `TickerBlock::render()`'s inline style changed from a hardcoded
+  `background:#12141c` to `background:var(--strat-bg)` so the ticker
+  now deliberately blends into the page rather than coincidentally
+  matching a duplicated hex. `dashboard.css`'s `--sc-bg-page` set to the
+  same value for the admin side.
+- **Block/card background** → mid slate, `#475569` (`--strat-card-bg`,
+  `--sc-bg-card`).
+- Every text-color token that used to assume a white/light background
+  (`--strat-text`, `--strat-muted-text`, `--sc-text-primary/secondary/
+  muted`) flipped to light shades for contrast against the new dark
+  backgrounds.
+
+**A real coupling bug found and fixed along the way**: `.sc-header`'s
+background had been reading `var(--sc-text-primary)` — coincidentally
+correct while `--sc-text-primary` was dark navy (light-mode default),
+but it would have turned the header white the moment text-primary
+flipped to light. Decoupled via the new `--sc-header-bg` variable before
+flipping text colors.
+
+**A second coupling found live during verification**: this site already
+has an existing opt-in dark-mode toggle (`[data-theme="dark"]` /
+`prefers-color-scheme` blocks in `theme.css`, Stage 8). The site
+currently has dark mode toggled on, so the *old* dark palette
+(`#15171c`/`#0a0b0e`) was winning over the new default values on the
+public page via higher CSS specificity — caught via `preview_eval`
+showing `#15171c` where `#12141c` was expected. Since the ask was for
+this look to apply always (not conditionally), updated both dark-mode
+override blocks to match the new default exactly, rather than leaving
+two different dark palettes that would diverge depending on the toggle.
+The toggle now has little practical effect; whether it still earns its
+keep is an open question, not resolved here.
+
+**Two hardcoded backgrounds fixed that would have gone invisible**:
+`.sc-input`'s hardcoded `#ffffff` background (light text would have
+been unreadable on it) → `var(--sc-bg-surface)`; `.sc-quick-link-item:
+hover`'s hardcoded `#ffffff` → a lighter slate tone (`#54637d`).
+
+**Verification**: live via `preview_eval` computed styles on both
+`/admin` (as `modtest_admin`) and `/` (front page). Confirmed matching
+values across admin header/card/sidebar and public body/ticker/columns/
+card, all resolving to the intended hex values, `data-theme` confirmed
+as `"dark"` on this session and the override block confirmed now
+matching. Cache versions bumped: `dashboard.css` `?v=4` → `?v=6`,
+`theme.css` `?v=6` → `?v=9` (one extra bump mid-verification after the
+dark-mode-override discovery).
+
+**Still open**: the `--sc-primary`/`--strat-accent` bridge, carried
+forward again — the accent blue used for buttons/links/active states is
+still hardcoded independent of the site's configured accent color,
+now sitting alongside a redesigned dark scheme rather than the original
+white one.
+
+## Punch List, First Batch ✅ (SHIPPED 2026-07-23)
+
+Resolved the `--sc-primary`/`--strat-accent` bridge above (flagged four
+separate times across 2026-07-21/22 without ever being fixed) plus the
+first slice of 2026-07-22's dictated punch list — see `[DONE]`
+annotations inline below for the full per-item breakdown. Highlights:
+
+- **Accent bridge, finally fixed on both sides.** The gap wasn't just
+  the CSS variable indirection — `App::renderPage()` computed
+  `$accentColor` for every request but only ever passed it into the
+  *public* `renderLayout()` call, never `renderAdminLayout()`, so the
+  admin panel had no `--strat-accent` in scope at all to bridge to.
+  Fixed in `core/services/App.php` (pass `accentColor` through on the
+  admin branch too) and `core/admin/templates/admin-layout.php` (emit
+  the same inline `<style>:root{--strat-accent:...}</style>` the public
+  layout already did). `dashboard.css`'s `--sc-primary`/`-hover`/`-light`
+  now derive from `var(--strat-accent, #0284c7)` via `color-mix()`
+  (same pattern the icon-badge accents already used) instead of
+  hardcoded hex. Verified live: `--sc-primary` resolves to the site's
+  actual configured accent (`#2f6fed` on this test site) on `/admin`,
+  not the old independent `#0284c7`.
+- Full punch-list breakdown (nav trim, CTA bug, gold divider/title,
+  darker CTA links, footer copyright, online-users simplification,
+  block cap) is inline in the "Punch List — User Notes" section directly
+  below, each item marked `[DONE 2026-07-23]` in place rather than
+  duplicated here.
+
+**Verification**: full suite green (90 tests, 159 assertions) before any
+live check, full `php -l` sweep + `json_decode` validation on the four
+edited `module.json` files, then live verification via `preview_eval`
+computed styles and DOM snapshots on both `/admin` and `/` — logged in
+as `modtest_admin` and logged out as a guest, to confirm the
+`WelcomeCtaBlock` visibility fix works in both directions, not just the
+one that prompted it.
+
+**Not done in this batch**: avatar upload, the hero/article category
+binding, admin sidebar collapsible categories, and the two large profile
+features (Contribution Cards, Micro-blog) — all still queued below,
+unchanged from how they were logged the night before.
+
+**Same-session follow-up**: both first-pass color choices above got
+immediate live feedback and a second correction — the darkened-blue
+`.sc-card-cta` (`color-mix(in srgb, var(--sc-primary) 70%, black)`) was
+still reported as hard on the eyes, and gold `.sc-card-title` didn't
+read as well as hoped once seen live. Both changed to near-black,
+reusing `--sc-border-color` (`#0f172a` — the same value already driving
+the card's own trim) rather than introducing a fourth color: title and
+CTA now match the card border exactly, gold is kept solely for the
+header divider line (which the user did like). CTA hover state moved
+from `--sc-primary-hover` to `--sc-gold`, so hovering still gives a
+visible color change instead of near-black-to-near-black. Verified live
+on both `/` and `/admin`: `.sc-card-title`/`.sc-card-cta` both resolve
+to `rgb(15, 23, 42)`, divider stays `rgb(234, 179, 8)`.
+
+**Second same-session follow-up**: hero row layout bug — `.strat-front-
+hero` is a two-column grid (slider left, article list right); with
+`align-items: stretch` (the CSS grid default, unset explicitly), both
+columns are forced to the row's height, which is set by whichever
+column's *content* is naturally taller. The `front_hero_side` region's
+`articles.latest_content` block placement was configured with `"limit":
+5`, taller than the slider's natural height, so the slider itself
+stretched to match — visually reading as blank space under the slider
+even though nothing was actually broken layout-wise. Fixed by updating
+the placement's `config_json` from `{"display":"compact_list","limit":
+5}` to `"limit":3` directly (a content/config change via the block
+placement system already built for this — no code change). Verified
+live: `.strat-front-hero-main` and `.strat-front-hero-side` both measure
+exactly 252px tall now, side box confirmed showing 3 articles.
+
+## Punch List — User Notes (dictated 2026-07-22, not yet built)
+
+User reaction to tonight's dark redesign: "starting to look layered...
+liking it." Also confirmed direction: **drop the light/dark toggle
+entirely** — ship one deliberate dark theme, don't maintain a second
+palette nobody's using as-is; clubs that want a different look will
+build/upload their own theme (matches the existing child-theme/
+`ThemePackageInstaller` system, Stage 8). Removal work (Site Settings
+UI, the dark-mode DB setting, `layout.php`'s FOUC-prevention script, the
+`[data-theme="dark"]`/`prefers-color-scheme` blocks in `theme.css`, the
+unused `body.sc-dark-theme` block in `dashboard.css`) is real deletion
+work, not a flag flip — not done yet.
+
+Everything below is **dictated, not scoped or built** — a raw capture
+of the user's own notes for a future session to triage, most of it CSS/
+UX polish, two items large enough to need their own design pass first.
+
+### Quick CSS/UX fixes (public site)
+- [DONE 2026-07-23] Remove the "Stratum CMS" wordmark + small logo from
+  the top-left header brand slot on the public side (admin side keeps
+  it).
+- [DONE 2026-07-23] `.sc-card-cta` ("View All" links) — darkened via
+  `color-mix(in srgb, var(--sc-primary) 70%, black)`.
+- [DONE 2026-07-23] Card header divider — `.sc-card-header`'s
+  `border-bottom` now 2px solid gold (`--sc-gold: #eab308`, matches
+  `theme.css`'s `--strat-color-gold`).
+- [DONE 2026-07-23] Card titles (`.sc-card-title`) — went with the gold
+  option rather than dark gray, since title and body text were both
+  near-white and barely distinguishable from each other; gold also ties
+  to the header-divider fix above instead of introducing a third color.
+- [DONE 2026-07-23] Footer copyright — `&copy; <?= date('Y') ?>
+  <?= e($siteName) ?>. All rights reserved.` added above the existing
+  "Powered by Stratum CMS" line (site's own copyright, not Stratum's —
+  Stratum itself is AGPL).
+- [DONE 2026-07-23] Online-users line — `WhosOnlineBlock::render()` no
+  longer lists usernames, numbers only; the summary was already a link
+  to `/online`, unaffected.
+- [DONE 2026-07-23, different approach than scrollbar] User reconsidered
+  live and asked to cap-and-link instead, matching what the e107/SMF
+  research found those systems actually do. Of the tall blocks, only
+  `ActivityFeedBlock` was the real outlier — a hardcoded, non-
+  configurable `DISPLAY_LIMIT = 8` vs. every sibling block's 5-8
+  default; trimmed to 5 to match. Every block already had a working
+  `viewAllUrl()`/"View All" link for anything past the cap — no new
+  plumbing needed.
+- [DONE 2026-07-23] **Avatar upload**, its own slice. Mirrors the
+  header-banner upload pattern (`SettingsController::uploadHeaderBanner()`)
+  but per-user rather than singular: `ProfileController::uploadAvatar()`
+  validates via the existing `FileUploadValidator` (jpeg/png/webp, 3MB
+  cap), thumbnails via the existing `ImageThumbnailer` (always
+  re-encodes to JPEG regardless of source format — so unlike the
+  banner's `header_banner_ext` setting, no extension needs tracking,
+  the output file is always `{userId}.jpg`), stores to
+  `storage/uploads/users/avatars/` (already covered by the existing
+  `storage/uploads/*` gitignore/dockerignore wildcard, no config
+  change needed). No migration — reused the existing `avatar_url`
+  column rather than adding a parallel `_ext` column: upload sets it to
+  an internal `/avatar/{userId}` path, remove sets it back to `null`,
+  and a pre-existing pasted external URL (the old paste-a-URL
+  behavior) is left untouched by any other write path unless the user
+  explicitly uploads or removes — full backward compatibility for
+  granted, no special-casing needed anywhere `avatar_url` is rendered,
+  since both cases are just "a string usable as an `&lt;img&gt; src`."
+  New `GET /avatar/{userId}` route serves the file directly, no DB
+  lookup needed (fixed per-user filename). `AuthService::updateProfile()`
+  had `$avatarUrl` removed from its signature (only caller was
+  `ProfileController::update()`) in favor of a new, narrower
+  `updateAvatarUrl()` — the old signature let *any* profile save
+  (about me, signature, banner) silently blank the avatar via an empty
+  default, since the field would no longer be present in that form once
+  the raw text input was removed; splitting it out was a real bug fix
+  the refactor forced into the open, not just a cleanup. Added an
+  initials fallback (`.strat-avatar`, reused from the header/nav) to
+  `member-profile.php`, which previously rendered nothing at all for a
+  user with no avatar.
+
+  **Verification**: full suite green (90 tests, 159 assertions,
+  confirmed the `updateProfile()` signature change broke nothing — no
+  existing test touched avatar_url). Live via `preview_eval`: fetched
+  an existing site image client-side, built a `File`/`DataTransfer` to
+  drive the real multipart upload form, confirmed `avatar_url` became
+  `/avatar/7`, confirmed `GET /avatar/7` returns `image/jpeg` (a 1.88MB
+  source PNG thumbnailed down to 9.5KB), confirmed the image renders on
+  both `/profile` and the public `/members/modtest_admin` page, then
+  tested removal — file deleted (route now 404s), `avatar_url` cleared,
+  initials fallback (`MO`) correctly shown on both pages.
+- [DONE 2026-07-23] **Bug, not a preference**: `WelcomeCtaBlock` now
+  takes `Auth` via constructor injection and returns `''` when
+  `$this->auth->user() !== null` — verified live both directions (hidden
+  while logged in as `modtest_admin`, shows correctly for a logged-out
+  guest).
+
+### Top nav bar — trim it down ✅ (SHIPPED 2026-07-23)
+Current primary nav has entries the user says most members don't need
+day-to-day; move them out of the always-visible bar. Mechanically simple
+in the end — nav items sync from each module's `module.json` `"nav"`
+array into a DB overlay (`nav_menu_items`), which already treats a
+module-sourced row whose route is no longer live as stale and skips it
+(`NavMenuService::orderedItems()`) — no migration or DB cleanup needed,
+just emptying `"nav": []` in four module.json files. Confirmed removed
+from both the primary bar and the "More" dropdown via `preview_eval`.
+- [DONE] **Activity** — removed from `activity/module.json`. Admin still
+  sees it via the existing "Recent Activity" dashboard card, so "keep it
+  in admin" was already satisfied without extra work. v-next "new since
+  last visit" idea carried forward, not built.
+- [DONE] **Bookmarks** — removed from `bookmarks/module.json`; added
+  `&middot; <a href="/bookmarks">Bookmarks</a>` to the profile page's
+  existing quick-links row (`core/modules/users/templates/profile.php`,
+  next to "View public profile" / "Friends").
+- [DONE] **Who's Online** — removed from `presence/module.json`. Turned
+  out `WhosOnlineBlock` already wrapped its summary text in a link to
+  `/online` before this session touched it — no new link needed, just
+  the username-list removal covered above.
+- [DONE] **Calendar** — removed from `calendar/module.json`. Turned out
+  `UpcomingEventsBlock::viewAllUrl()` already returns `/calendar`, which
+  `BlockRegistry::wrapCard()` renders as the card's own "View All →"
+  link — the requested "small link to view full calendar" already
+  existed, nothing to add.
+
+### Front-page hero/article blocks — category binding
+- [DONE 2026-07-23] **Hero slider** — bound `front_hero_main`'s
+  placement to the pre-existing `slider` category (id 3, was sitting
+  unused) exactly as guessed above: `config_json` updated to
+  `{"display":"hero_slider","limit":"5","category_id":"3"}`, same
+  `LatestContentBlock` code path as the side box, no code change needed.
+  Verified live the same way — temporarily moved one test article
+  (id 7, "Save 100% off wombat_gear") into category 3, confirmed the
+  slider rendered exactly that one article and nothing else, reverted it
+  back to category 1 afterward. Both hero-row placements are now
+  category-bound and currently empty on the live site until real
+  articles get tagged `slider` / `News` respectively — expected, not a
+  bug.
+- [DONE 2026-07-23] **Article list beside the slider** — turned out
+  `LatestContentBlock` (`core/modules/articles/services/
+  LatestContentBlock.php`) already fully supported `category_id`
+  filtering via its `configFields()`/`render()` — no code change needed,
+  purely config + data. Created a `News` category (id 4,
+  `strat_articles_categories`) and updated the `front_hero_side`
+  placement's `config_json` to `{"display":"compact_list","limit":3,
+  "category_id":"4"}`. Verified live by temporarily reassigning two
+  existing test articles into category 4, confirming the box correctly
+  filtered to just those two and the two hero columns still matched
+  height (252px/252px), then reverted the test articles back to their
+  original category — DB left exactly as an admin would expect: `News`
+  category exists and is correctly wired, currently empty since no real
+  articles have been tagged to it yet. The scrollbar/fixed-height half
+  of this ask turned out to already exist too —
+  `LatestContentBlock::renderCompactList()` already wraps its output in
+  `max-height:24rem;overflow-y:auto`, unrelated to tonight's height-
+  matching fix (that was a hero-row grid-stretch issue, not a missing
+  scrollbar).
+- [DONE 2026-07-23] **Article images**, plus extended to downloads (user
+  asked to check whether downloads/classifieds already had the same
+  upload system and reuse it if not). Audit first:
+  `ClassifiedsService` already had a complete image+thumbnail upload
+  path (`ImageThumbnailer`, per-listing `filename`/`thumbnail_filename`
+  columns) — nothing to do there. `DownloadService` had
+  `FileUploadValidator` too, but only for the download's own
+  distributable file (which happens to allow image MIME types among
+  PDF/zip/txt) — no separate "preview thumbnail for the listing"
+  concept existed, a real gap.
+  - **Articles**: `ArticleService` gained
+    `validateFeaturedImageUpload()`/`storeFeaturedImage()`/
+    `deleteFeaturedImage()`, reusing the existing `featured_image_url`
+    column (no migration) — same "reuse the single URL column" choice
+    avatar upload made, but with one twist: random filenames
+    (`bin2hex(random_bytes(16))`, matching `ClassifiedsService`'s own
+    convention) instead of an id-based fixed name, since `create()`
+    needs to accept the image in the same request that first produces
+    the article's id — generating the name before the id exists
+    sidesteps the ordering problem instead of requiring a two-step
+    create-then-upload flow. New `GET /article-image/{filename}` route
+    (`ArticleController::image()`), filename validated against
+    `^[a-f0-9]{32}\.jpg$` before touching the filesystem. Admin
+    form (`admin-form.php`) replaced the old raw `&lt;input type="url"&gt;`
+    with a real file upload + preview + "remove" checkbox; an invalid
+    upload is silently ignored (keeps the existing/no image) rather than
+    aborting the whole save, so a bad image never costs the admin their
+    title/body/tags in the same submission.
+  - **Downloads**: real gap, so a real migration —
+    `downloads/migrations/003_add_preview_image.php` adds
+    `preview_image_url VARCHAR(500) NULL` to `downloads_files`
+    (mirrors articles' `featured_image_url`). `DownloadService` gained
+    the same validate/store/delete trio plus `setPreviewImage()`, with
+    its own stricter MIME allow-list (images only — the *file* input
+    already allows images among PDF/zip/txt, so the preview validator
+    is deliberately narrower, not reused). New `GET /download-preview/
+    {filename}` route. Wired into the public upload form
+    (`downloads/create` — uploads are member-submitted here, not
+    admin-only, unlike articles) as an optional second file input
+    alongside the real file; the listing page (`index.php`) now shows
+    the thumbnail in place of the generic 📄 icon when set. No "edit"
+    flow added — matches the existing feature set, where a download's
+    metadata was never editable after creation either.
+  - Classifieds confirmed already-complete, no changes made.
+
+  **Verification**: full suite green (90 tests, 159 assertions) after
+  each slice, full `php -l` sweep, migration applied via
+  `bin/install.php` and confirmed via `DESCRIBE`. Live: created a real
+  article with an uploaded image (1.88MB source → thumbnailed JPEG),
+  confirmed serving/rendering/edit-preview, tested "remove" (file
+  deleted, column nulled) — then a real download with both the file and
+  a preview image, confirmed the preview serves and renders as the
+  listing thumbnail. Both test records deleted and uploaded files
+  cleaned up afterward. One test-harness hiccup along the way (a
+  `document.querySelector('form')` grabbed the wrong form on a page
+  with multiple forms — same class of mistake as the login-form
+  mis-selection earlier tonight — plus an unrelated session drop mid-
+  test) briefly left a stray image on an unrelated pre-existing test
+  article; caught via a DB query, reverted, not a defect in the shipped
+  code itself.
+
+  **Not done**: the hero slider's rectangular-crop layout
+  reconsideration (image-left/summary-right redirect) — still open,
+  unrelated to the upload mechanism itself.
+
+**Follow-up (2026-07-23) — the hero-row "blank space" bug came back,
+properly fixed this time.** Once real articles got tagged into the
+`slider`/`News` categories (one each — user was clicking around after
+the earlier fix), the same visual gap reappeared: `.strat-front-hero`'s
+grid had no `align-items` set, so it defaulted to `stretch`, forcing
+both columns to the row's full height (set by whichever side has taller
+natural content) and leaving the shorter column's card stretched with
+empty trailing space inside it. The earlier same-night fix (capping the
+side box to 3 items) only "worked" because the item counts happened to
+produce near-equal natural heights at that moment — not a structural
+fix, so it was always going to resurface once real content varied in
+length. Real fix: `align-items: start` on `.strat-front-hero` — each
+column now sizes to its own natural content, the row height follows
+whichever is taller without forcing the shorter one to stretch.
+Verified live: slider column 252px (unchanged), side column now 59px
+(its own content height, matching a single short "Stage 3 Launch" row)
+— no more empty space, and this now holds regardless of future content
+imbalance between the two categories.
+
+### Admin sidebar ✅ (SHIPPED 2026-07-23)
+- [DONE] **Link color, real bug not just a preference.** Live inspection
+  found every sidebar link — not just the active one — rendering in
+  accent blue (`rgb(47, 111, 237)`), regardless of what
+  `.sc-sidebar-item`'s own `color` rule said. Cause: `.sc-root a { color:
+  var(--sc-primary) }` (the site-wide default link color, `.sc-root`
+  wraps the whole admin body) has higher CSS specificity (one class + one
+  element) than `.sc-sidebar-item` alone (one class) — the global rule
+  was silently winning. Fixed by scoping every sidebar rule to
+  `.sc-sidebar .sc-sidebar-item` instead (two classes, now wins), and
+  switched the default-state color to near-black (`--sc-border-color`),
+  matching the same "dark text on mid-slate" choice already made for
+  card titles/CTAs tonight — accent blue now only marks the one active
+  item, which was the actual intent all along.
+- [DONE] New **Users** section — `Users`, `Roles & Permissions`, `Badges`
+  moved out of `System` into their own dedicated category
+  (`core/admin/templates/admin-layout.php`), positioned right before
+  `System` in the sidebar order.
+- [DONE] Section labels are real `<button>`s now, collapsing/expanding
+  their item list on click — addresses the sidebar's actual growth
+  problem (37 modules already) instead of an ever-longer static list.
+  State persists per-section via `localStorage` (this chrome fully
+  re-renders on every navigation, no SPA, so without persistence a
+  collapsed section would silently re-expand on the very next click);
+  the section containing the current page always renders expanded
+  regardless of stored state, computed client-side by checking for an
+  `.sc-sidebar-item.active` inside the group.
+
+**Verification**: full suite green (90 tests, 159 assertions), full
+`php -l`. Live via `preview_eval`: confirmed sidebar links resolved to
+`rgb(15, 23, 42)` (near-black) instead of the old blue; confirmed the
+`Users` section present in the right position with its three items;
+collapsed the `Users` section, confirmed `display: none` on its items
+and `localStorage` correctly set; reloaded the page, confirmed the
+collapse survived; navigated to `/admin/users` (inside the still-
+collapsed-per-storage section) and confirmed it force-expanded anyway
+because it holds the active page — the actual scenario the override
+exists for, not just the toggle itself.
+
+### Light/dark toggle removal ✅ (SHIPPED 2026-07-23)
+Decided two nights ago ("ship one deliberate dark theme... clubs that
+want a different look will build/upload their own theme") but not
+actually done until now — real deletion across 6 files, not a flag
+flip:
+- `core/services/App.php` — dropped `theme_dark_mode` from the settings
+  query, the `$darkMode` resolution/validation, and the `'darkMode'` key
+  passed to both `renderLayout()` and (it was never actually read there,
+  a dead pass-through) `renderAdminLayout()`.
+- `core/admin/controllers/SettingsController.php` — dropped `darkMode`
+  from `index()`'s template data and the `theme_dark_mode` read/validate/
+  write block from `update()`.
+- `core/admin/templates/settings.php` — removed the "Dark mode" `<select>`
+  (off/on/auto) and its doc-comment `@var`.
+- `themes/default/templates/layout.php` — removed: the `$htmlAttrs`
+  match expression and its doc-comment, the `<html>` tag's dynamic
+  attribute, the `$themeToggleIcon` variable, the FOUC-prevention
+  inline `<script>` in `<head>`, the toggle `<button>` in the header,
+  and the toggle's click-handler `<script>` near the end of the file.
+- `public/assets/css/theme.css` — removed the now-fully-redundant
+  `:root[data-theme="dark"]` block and the `@media (prefers-color-
+  scheme: dark)` block (both had already been updated to exactly match
+  the new default palette two nights ago, per that entry's own note —
+  today they were pure duplication with nothing left to diverge from).
+- `public/assets/css/dashboard.css` — removed the unused `body.sc-dark-
+  theme` block (confirmed inert since the CSS-integration work started —
+  no template ever added that class to `<body>`).
+- DB cleanup: deleted the orphaned `theme_dark_mode` row from
+  `core_settings` (was `'off'`) — not required for correctness (an
+  unread key is harmless) but matches the "real deletion" framing rather
+  than leaving a dead setting behind.
+
+**Verification**: full suite green (90 tests, 159 assertions), full
+`php -l` sweep across all 4 touched PHP files. Live via `preview_eval`:
+`/admin/settings` no longer shows a "Dark mode" control or the string
+"Dark mode" anywhere on the page; the public front page has no theme-
+toggle button, no `data-theme`/`data-dark-mode` attributes on `<html>`,
+zero console errors, and the page background still correctly resolves
+to the dark default palette (`rgb(18, 20, 28)`) — confirming the
+removal didn't accidentally regress the look itself, only the now-
+pointless toggle around it.
+
+### Large feature — User Contribution Cards (user's "v1", real request)
+Turn the user control panel into each member's own corner for managing
+what they've contributed to the club, across video gallery, classifieds,
+downloads, articles, links, and gallery:
+- When a user creates content in one of those modules, it shows as a
+  card on their own profile page — one card per item, representing
+  their contribution.
+- On the corresponding **public** listing page for that module (e.g.
+  the public Videos page), a card appears per contributing user showing
+  their latest upload; clicking it goes to that user's profile/gallery
+  to see the rest.
+- **Classifieds is the exception** — a classified a user creates shows
+  as a card in their own profile *and* directly as a card on the public
+  classifieds page alongside everyone else's ads (not a "click through
+  to profile" pattern like the other modules — the ad itself is the
+  public listing).
+- Admin side is unchanged: admins still create the generic categories
+  from the admin panel; users contribute into those categories from
+  their own control panel.
+- Related, smaller idea from the same note: a donation-level bar in the
+  user's profile — admin can raise it when a member donates, unlocking a
+  "donated" badge the member can display, something to show off.
+
+**Follow-up note (2026-07-23) — concrete profile page layout for this
+feature.** Top-left of the user's own profile page: "My Profile" heading,
+then stacked underneath: avatar, rank badge, donation badge, then a
+**"View My Wall"** link in the slot currently occupied by "View Public
+Profile." Clicking it opens the user's public-facing wall — the page
+showing their images/links/videos/classifieds/downloads/articles (the
+public side of the Contribution Cards system above); their personal
+blog joins that same wall once the Profile Micro-blog item below is
+built. Directly below the avatar/badges/wall-link stack: a compact box
+of quick-add links — "add classified / video / link / image / blog /
+article / download" — each one expanding an inline submission form on
+the same page (not a navigation to a separate create page) for that
+content type. Should read as neat and current, not a bolted-on form
+dump.
+
+This is a real, substantial subsystem (new per-module "my contributions"
+views, new public per-user listing cards, a profile page redesign) —
+needs its own design/scoping pass before estimating, not a quick add.
+
+### Large feature — Profile Micro-blog (user's "v2", explicitly next version)
+Each user can run a small blog on their own profile:
+- A public page lists every user's blog as a card (name + description of
+  what the blog is about).
+- Clicking a card goes to that user's profile to read their posts — same
+  "public card → profile detail" pattern as the Contribution Cards item
+  above, and could plausibly share plumbing with it once that's built.
+
+Explicitly flagged by the user as next-version, not this round — captured
+here so it isn't lost, not queued ahead of the v1 item above.
+
 ---
 
 *Deferred, not scoped to a stage yet*: native mobile app (explicitly "not

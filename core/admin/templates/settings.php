@@ -11,7 +11,6 @@
  * @var string $accentColor hex, e.g. "#2f6fed"
  * @var string $fontStack key into Stratum\Core\FontStacks::OPTIONS
  * @var array<string, array{label: string, css: string}> $fontStackOptions
- * @var string $darkMode 'off' | 'on' | 'auto'
  * @var string $csrfToken
  * @var bool $saved
  * @var bool $bannerError
@@ -93,16 +92,6 @@
             <?php endforeach; ?>
         </select>
     </p>
-    <p>
-        <label for="theme_dark_mode">Dark mode</label><br>
-        <select id="theme_dark_mode" name="theme_dark_mode">
-            <option value="off" <?= $darkMode === 'off' ? 'selected' : '' ?>>Off (always light)</option>
-            <option value="on" <?= $darkMode === 'on' ? 'selected' : '' ?>>On (always dark)</option>
-            <option value="auto" <?= $darkMode === 'auto' ? 'selected' : '' ?>>Auto — follows each visitor's device, with a manual toggle</option>
-        </select><br>
-        <small>"Auto" adds a small toggle button to the header so a visitor can override their device's preference; it's remembered on their next visit.</small>
-    </p>
-
     <h2>Language</h2>
     <p style="color:#666;">
         Applies site-wide, to every visitor and the admin panel alike —

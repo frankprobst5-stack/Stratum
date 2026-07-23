@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Stratum\Modules\CustomBlocks;
 
+use Stratum\Core\Auth;
 use Stratum\Core\CardBlock;
 use Stratum\Core\ConfigurableBlock;
 
@@ -25,6 +26,10 @@ final class WelcomeCtaBlock implements ConfigurableBlock, CardBlock
 {
     private string $headline = 'Join our community';
 
+    public function __construct(private readonly Auth $auth)
+    {
+    }
+
     /** @return array<int, array<string, mixed>> */
     public function configFields(): array
     {
@@ -36,9 +41,17 @@ final class WelcomeCtaBlock implements ConfigurableBlock, CardBlock
         ];
     }
 
-    /** @param array<string, mixed> $config */
+    /**
+     * A "join us" CTA makes no sense to a member who's already in — found
+     * live 2026-07-22 rendering unconditionally for a logged-in admin.
+     * @param array<string, mixed> $config
+     */
     public function render(array $config): string
     {
+        if ($this->auth->user() !== null) {
+            return '';
+        }
+
         $this->headline = (string) ($config['headline'] ?? 'Join our community');
         $text = (string) ($config['text'] ?? '');
         $buttonLabel = (string) ($config['button_label'] ?? 'Join Now');

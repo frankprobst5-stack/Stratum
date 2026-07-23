@@ -5,9 +5,7 @@
   "core": false,
   "requires": [],
   "provides_capabilities": [],
-  "nav": [
-    { "label": "Activity", "route": "/activity" }
-  ],
+  "nav": [],
   "admin_nav": [],
   "blocks": ["activity.feed"]
 }

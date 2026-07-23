@@ -59,7 +59,7 @@ final class ArticlesAdminController extends AdminController
             return Response::html('Invalid request.', 400);
         }
 
-        $service = new ArticleService($this->app->db);
+        $service = new ArticleService($this->app->db, $this->imageStorageDir());
         $user = $this->app->auth->user();
 
         $result = $service->create([
@@ -67,7 +67,7 @@ final class ArticlesAdminController extends AdminController
             'category_id' => (int) $request->input('category_id', '0') ?: null,
             'title' => (string) $request->input('title', ''),
             'excerpt' => (string) $request->input('excerpt', ''),
-            'featured_image_url' => (string) $request->input('featured_image_url', ''),
+            'featured_image_url' => (string) ($this->resolveFeaturedImageUrl($request, $service, null) ?? ''),
             'body' => (string) $request->input('body', ''),
             'publish_action' => (string) $request->input('publish_action', 'draft'),
             'scheduled_at' => (string) $request->input('scheduled_at', ''),
@@ -120,13 +120,14 @@ final class ArticlesAdminController extends AdminController
         }
 
         $id = (int) $request->param('id', '0');
-        $service = new ArticleService($this->app->db);
+        $service = new ArticleService($this->app->db, $this->imageStorageDir());
+        $existing = $service->find($id);
 
         $service->update($id, [
             'category_id' => (int) $request->input('category_id', '0') ?: null,
             'title' => (string) $request->input('title', ''),
             'excerpt' => (string) $request->input('excerpt', ''),
-            'featured_image_url' => (string) $request->input('featured_image_url', ''),
+            'featured_image_url' => (string) ($this->resolveFeaturedImageUrl($request, $service, $existing) ?? ''),
             'publish_action' => (string) $request->input('publish_action', 'draft'),
             'scheduled_at' => (string) $request->input('scheduled_at', ''),
         ]);
@@ -176,5 +177,40 @@ final class ArticlesAdminController extends AdminController
         }
 
         return Response::redirect('/admin/articles');
+    }
+
+    /**
+     * A `remove_featured_image` checkbox wins over a simultaneous upload
+     * (can't sensibly do both); an uploaded file that fails validation
+     * is silently ignored rather than aborting the whole save — the
+     * title/body/etc. in the same form submission shouldn't be lost over
+     * a bad image, a v1 tradeoff, not an oversight.
+     *
+     * @param array<string, mixed>|null $existing null when creating
+     */
+    private function resolveFeaturedImageUrl(Request $request, ArticleService $service, ?array $existing): ?string
+    {
+        $existingUrl = $existing['featured_image_url'] ?? null;
+
+        if ($request->input('remove_featured_image') === '1') {
+            $service->deleteFeaturedImage($existingUrl);
+            return null;
+        }
+
+        $fileEntry = $request->file('featured_image');
+        if ($fileEntry !== null) {
+            $validated = $service->validateFeaturedImageUpload($fileEntry);
+            if ($validated !== null) {
+                $service->deleteFeaturedImage($existingUrl);
+                return $service->storeFeaturedImage($validated);
+            }
+        }
+
+        return $existingUrl;
+    }
+
+    private function imageStorageDir(): string
+    {
+        return $this->app->rootDir . '/storage/uploads/articles';
     }
 }

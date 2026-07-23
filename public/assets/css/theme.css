@@ -35,14 +35,26 @@ img, picture, svg, video, canvas { display: block; max-width: 100%; }
 table { border-collapse: collapse; border-spacing: 0; }
 
 :root {
-    --strat-bg: #f4f5f7;
-    --strat-text: #1a1a1a;
-    --strat-card-bg: #fff;
-    --strat-card-border: #d1d5db;
-    --strat-columns-bg: #aab4c4;
-    --strat-dropdown-bg: #fff;
-    --strat-dropdown-hover-bg: #f4f5f7;
-    --strat-muted-text: #666;
+    /*
+     * Default (non-toggled) palette, updated 2026-07-22 per direct user
+     * request: page bg matches the ticker bar under the banner (#12141c,
+     * see TickerBlock::render()'s inline style, now sourced from
+     * --strat-bg instead of a separate hardcoded hex), card bg is a mid
+     * slate rather than white, card border matches the header/nav bar
+     * color. This is deliberately the *default* palette, not the
+     * existing opt-in dark-mode toggle below (`[data-theme="dark"]`) —
+     * that system still exists and now looks fairly similar to this
+     * default on purpose; revisit whether the toggle still earns its
+     * keep once this settles.
+     */
+    --strat-bg: #12141c;
+    --strat-text: #f1f5f9;
+    --strat-card-bg: #475569;
+    --strat-card-border: #0f172a;
+    --strat-columns-bg: #1a1d29;
+    --strat-dropdown-bg: #334155;
+    --strat-dropdown-hover-bg: #475569;
+    --strat-muted-text: #94a3b8;
     --strat-color-blue: var(--strat-accent, #2f6fed);
     --strat-color-green: #22c55e;
     --strat-color-orange: #f59e0b;
@@ -72,45 +84,6 @@ table { border-collapse: collapse; border-spacing: 0; }
     --strat-space-4: 1rem;
     --strat-space-5: 1.5rem;
     --strat-space-6: 2rem;
-}
-
-/*
- * A visitor's explicit choice (data-theme, stamped by the dark-mode
- * toggle's inline script) always wins outright; "on" mode (forced dark
- * site-wide) also just sets data-theme="dark" server-side in layout.php
- * — same selector serves both cases, no duplicated ruleset.
- */
-:root[data-theme="dark"] {
-    --strat-bg: #15171c;
-    --strat-text: #e4e6eb;
-    --strat-card-bg: #1e2128;
-    --strat-card-border: #333a4a;
-    --strat-columns-bg: #0a0b0e;
-    --strat-dropdown-bg: #1e2128;
-    --strat-dropdown-hover-bg: #2a2e38;
-    --strat-muted-text: #9aa0ab;
-}
-
-/*
- * "auto" mode's OS-preference fallback — gated by the data-dark-mode
- * marker (also set server-side) so "off" mode is never accidentally
- * pulled into dark just because a visitor's OS prefers it. In practice
- * this only matters for the brief window before the FOUC-prevention
- * script runs, or with JS disabled — the script always sets an explicit
- * data-theme afterward, which the :root[data-theme="dark"] rule above
- * (higher specificity via the attribute selector) then takes over from.
- */
-@media (prefers-color-scheme: dark) {
-    html[data-dark-mode="auto"]:not([data-theme="light"]) {
-        --strat-bg: #15171c;
-        --strat-text: #e4e6eb;
-        --strat-card-bg: #1e2128;
-        --strat-card-border: #333a4a;
-        --strat-columns-bg: #0a0b0e;
-        --strat-dropdown-bg: #1e2128;
-        --strat-dropdown-hover-bg: #2a2e38;
-        --strat-muted-text: #9aa0ab;
-    }
 }
 
 /* Typography scale — docs/design-system.md */
@@ -209,7 +182,22 @@ body {
 footer { text-align: center; padding: 1.5rem; color: var(--strat-muted-text); font-size: 0.85rem; }
 .bbcode-toolbar { margin-bottom: 0.4rem; }
 .bbcode-toolbar button { margin-right: 0.35rem; padding: 0.2rem 0.6rem; cursor: pointer; }
-.strat-front-hero { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+/*
+ * align-items: start (2026-07-23) — the real fix for the "blank space"
+ * bug, not the item-count-matching workaround from earlier tonight. CSS
+ * grid's default `stretch` was forcing both columns to the row's full
+ * height (set by whichever side has taller natural content), leaving
+ * the shorter column's card stretched with empty trailing space inside
+ * it. That only "looked fixed" earlier because the item counts on both
+ * sides happened to produce near-equal natural heights at the time —
+ * once real content got tagged into the slider/News categories (2 real
+ * articles, uneven natural heights), the same gap reappeared. `start`
+ * sizes each column to its own content and lets the row height follow
+ * the taller one naturally, with no forced stretch on the shorter side
+ * — fixes the whole class of bug regardless of future content counts on
+ * either side.
+ */
+.strat-front-hero { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; align-items: start; }
 .strat-front-hero-main, .strat-front-hero-side { min-width: 0; }
 /*
  * Backdrop specifically for the front-page column area (not <main>
@@ -233,6 +221,15 @@ footer { text-align: center; padding: 1.5rem; color: var(--strat-muted-text); fo
     transition: background var(--strat-transition-fast);
 }
 .strat-block-card:last-child { margin-bottom: 0; }
+/*
+ * Same purpose as .strat-block-card above, but for .sc-card — the class
+ * BlockRegistry::wrapCard() actually emits since the CSS integration
+ * (2026-07-21). .sc-card itself has no margin (dashboard.css relies on
+ * grid `gap` for spacing there), which left stacked front-page blocks
+ * touching directly with zero separation — found live 2026-07-22.
+ */
+.strat-front-col > .sc-card { margin-bottom: 1.5rem; }
+.strat-front-col > .sc-card:last-child { margin-bottom: 0; }
 
 /*
  * Card header (icon badge + title) — rendered by BlockRegistry itself

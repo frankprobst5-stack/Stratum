@@ -14,6 +14,7 @@ $downloads = new DownloadsController($app);
 $admin = new DownloadsAdminController($app);
 
 $router->get('/downloads', [$downloads, 'index']);
+$router->get('/download-preview/{filename}', [$downloads, 'previewImage']);
 
 // Literal path registered before the {id}-pattern route below, same
 // ordering discipline as every other module's routes.php.

@@ -7,11 +7,23 @@ namespace Stratum\Modules\Users;
 use Stratum\Core\AccountExportService;
 use Stratum\Core\ApiTokenService;
 use Stratum\Core\App;
+use Stratum\Core\FileUploadValidator;
+use Stratum\Core\ImageThumbnailer;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 
 final class ProfileController
 {
+    /** A face crop, not a banner — generous but bounded, matching the same reasoning SettingsController's MAX_BANNER_SIZE uses. */
+    private const MAX_AVATAR_SIZE = 3 * 1024 * 1024; // 3MB
+
+    /** @var array<string, string> detected MIME type => stored file extension — unused beyond validation, since ImageThumbnailer always re-encodes to JPEG regardless of source format (see uploadAvatar()). */
+    private const ALLOWED_AVATAR_MIME_EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
     public function __construct(private readonly App $app)
     {
     }
@@ -38,6 +50,7 @@ final class ProfileController
             'csrfToken' => $this->app->session->csrfToken(),
             'saved' => $request->query('saved') === '1',
             'deleteError' => $request->query('delete_error'),
+            'avatarError' => $request->query('avatar_error') === '1',
             'apiTokens' => (new ApiTokenService($this->app->db))->listForUser((int) $user['id']),
             'newToken' => $newToken,
         ]);
@@ -148,11 +161,94 @@ final class ProfileController
         $authService->updateProfile(
             (int) $user['id'],
             (string) $request->input('about_me', ''),
-            (string) $request->input('avatar_url', ''),
             trim((string) $request->input('signature', '')),
             (string) $request->input('banner_url', '')
         );
 
         return Response::redirect('/profile?saved=1');
+    }
+
+    /**
+     * Always re-encodes to a fixed `{userId}.jpg` via ImageThumbnailer
+     * (same "one canonical file, re-upload replaces it" shape as the
+     * header banner) — no need to track an extension per user the way
+     * the banner tracks `header_banner_ext`, since the output format
+     * never varies regardless of what was uploaded.
+     */
+    public function uploadAvatar(Request $request): Response
+    {
+        if (!$this->app->auth->check()) {
+            return Response::redirect('/login');
+        }
+
+        if (!$this->app->session->verifyCsrf($request->input('_csrf'))) {
+            return Response::html('Invalid request.', 400);
+        }
+
+        $fileEntry = $request->file('avatar');
+        if ($fileEntry === null) {
+            return Response::redirect('/profile');
+        }
+
+        $validator = new FileUploadValidator(self::MAX_AVATAR_SIZE, self::ALLOWED_AVATAR_MIME_EXTENSIONS);
+        $validated = $validator->validate($fileEntry);
+        if ($validated === null) {
+            return Response::redirect('/profile?avatar_error=1');
+        }
+
+        $userId = (int) $this->app->auth->user()['id'];
+
+        $dir = $this->avatarStorageDir();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        (new ImageThumbnailer())->make($validated['tmpPath'], $validated['mimeType'], "{$dir}/{$userId}.jpg", 256);
+        (new AuthService($this->app->db))->updateAvatarUrl($userId, '/avatar/' . $userId);
+
+        return Response::redirect('/profile?saved=1');
+    }
+
+    public function removeAvatar(Request $request): Response
+    {
+        if (!$this->app->auth->check()) {
+            return Response::redirect('/login');
+        }
+
+        if (!$this->app->session->verifyCsrf($request->input('_csrf'))) {
+            return Response::html('Invalid request.', 400);
+        }
+
+        $userId = (int) $this->app->auth->user()['id'];
+
+        $path = "{$this->avatarStorageDir()}/{$userId}.jpg";
+        if (is_file($path)) {
+            unlink($path);
+        }
+
+        (new AuthService($this->app->db))->updateAvatarUrl($userId, null);
+
+        return Response::redirect('/profile?saved=1');
+    }
+
+    /**
+     * Public, no auth guard — an avatar is shown on a member's public
+     * profile page to anyone, same visibility as the page itself.
+     */
+    public function avatar(Request $request): Response
+    {
+        $userId = (int) $request->param('userId', '0');
+        $path = "{$this->avatarStorageDir()}/{$userId}.jpg";
+
+        if ($userId <= 0 || !is_file($path)) {
+            return Response::notFound();
+        }
+
+        return Response::streamFile((string) file_get_contents($path), 'image/jpeg');
+    }
+
+    private function avatarStorageDir(): string
+    {
+        return $this->app->rootDir . '/storage/uploads/users/avatars';
     }
 }

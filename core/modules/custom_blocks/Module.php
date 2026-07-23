@@ -46,7 +46,7 @@ return new class($app) implements ModuleInterface {
     {
         $blocks->register('custom.html', fn (): HtmlBlock => new HtmlBlock());
         $blocks->register('custom.text', fn (): TextBlock => new TextBlock(new BBCodeParser()));
-        $blocks->register('custom.welcome_cta', fn (): WelcomeCtaBlock => new WelcomeCtaBlock());
+        $blocks->register('custom.welcome_cta', fn (): WelcomeCtaBlock => new WelcomeCtaBlock($this->app->auth));
         $blocks->register('custom.quick_links', fn (): QuickLinksBlock => new QuickLinksBlock());
     }
 };

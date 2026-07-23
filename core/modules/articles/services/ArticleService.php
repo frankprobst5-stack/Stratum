@@ -5,12 +5,87 @@ declare(strict_types=1);
 namespace Stratum\Modules\Articles;
 
 use Stratum\Core\Database;
+use Stratum\Core\FileUploadValidator;
+use Stratum\Core\ImageThumbnailer;
 use Stratum\Core\Slug;
 
 final class ArticleService
 {
-    public function __construct(private readonly Database $db)
+    private const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB, matches downloads/gallery/classifieds' image cap
+
+    /** Wide enough to still look decent as the hero slider's full-bleed background; the compact-list 48px use downscales it fine via object-fit:cover. */
+    private const IMAGE_MAX_WIDTH = 900;
+
+    /** @var array<string, string> detected MIME type => stored file extension — unused beyond validation, ImageThumbnailer always re-encodes to JPEG regardless of source format. */
+    private const ALLOWED_IMAGE_MIME_EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+    ];
+
+    private readonly FileUploadValidator $imageValidator;
+    private readonly ImageThumbnailer $thumbnailer;
+
+    public function __construct(private readonly Database $db, private readonly string $storageDir = '')
     {
+        $this->imageValidator = new FileUploadValidator(self::MAX_IMAGE_SIZE, self::ALLOWED_IMAGE_MIME_EXTENSIONS);
+        $this->thumbnailer = new ImageThumbnailer();
+    }
+
+    /**
+     * @param array{name: string, type: string, tmp_name: string, error: int, size: int} $fileEntry
+     * @return array{tmpPath: string, originalName: string, mimeType: string, extension: string, size: int}|null
+     */
+    public function validateFeaturedImageUpload(array $fileEntry): ?array
+    {
+        return $this->imageValidator->validate($fileEntry);
+    }
+
+    /**
+     * Random filename, not article-id-based (`bin2hex(random_bytes(16))`,
+     * same convention `ClassifiedsService::storePhoto()` already
+     * established) — deliberately, since `create()` needs to accept an
+     * image in the very same request that first produces the article's
+     * id, and generating the name before the id exists sidesteps that
+     * ordering problem entirely rather than working around it. Always
+     * re-encoded to JPEG (ImageThumbnailer's own behavior) so there's
+     * one path/extension to reason about regardless of what was
+     * uploaded, the same simplification avatar upload made tonight.
+     *
+     * @param array{tmpPath: string, originalName: string, mimeType: string, extension: string, size: int} $validated
+     * @return string the new featured_image_url value (an internal `/article-image/...` path)
+     */
+    public function storeFeaturedImage(array $validated): string
+    {
+        $dir = $this->storageDir;
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.jpg';
+        $this->thumbnailer->make($validated['tmpPath'], $validated['mimeType'], "{$dir}/{$filename}", self::IMAGE_MAX_WIDTH);
+
+        return '/article-image/' . $filename;
+    }
+
+    /** No-op for a null/empty url or an external (non-`/article-image/`) one — never deletes anything this service didn't itself create. */
+    public function deleteFeaturedImage(?string $url): void
+    {
+        if ($url === null || !str_starts_with($url, '/article-image/')) {
+            return;
+        }
+
+        $filename = basename($url);
+        $path = "{$this->storageDir}/{$filename}";
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+
+    public function absoluteImagePath(string $filename): string
+    {
+        return "{$this->storageDir}/{$filename}";
     }
 
     /**

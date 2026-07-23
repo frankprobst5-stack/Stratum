@@ -23,40 +23,45 @@
 :root {
     --sc-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
-    --sc-bg-page: #f4f6f9;
-    --sc-bg-card: #ffffff;
-    --sc-bg-surface: #f8fafc;
-    --sc-text-primary: #0f172a;
-    --sc-text-secondary: #475569;
-    --sc-text-muted: #64748b;
-    --sc-border-color: #e2e8f0;
-    --sc-border-light: #f1f5f9;
+    /*
+     * Default palette, updated 2026-07-22 per direct user request —
+     * matches the same change made to theme.css's --strat-* tokens:
+     * page bg matches the ticker-bar/header-bar family of dark colors,
+     * card bg is a mid slate, card border matches the header bar itself
+     * via the shared --sc-header-bg source below (single variable, not
+     * two hardcoded values that could drift apart).
+     */
+    --sc-header-bg: #0f172a;
+    --sc-bg-page: #12141c;
+    --sc-bg-card: #475569;
+    --sc-bg-surface: #334155;
+    --sc-text-primary: #f8fafc;
+    --sc-text-secondary: #e2e8f0;
+    --sc-text-muted: #94a3b8;
+    --sc-border-color: var(--sc-header-bg);
+    --sc-border-light: rgba(255, 255, 255, 0.12);
 
-    --sc-primary: #0284c7;
-    --sc-primary-hover: #0369a1;
-    --sc-primary-light: rgba(2, 132, 199, 0.12);
+    /*
+     * Bridged to the site's configurable accent color (2026-07-23) —
+     * previously hardcoded independent of --strat-accent, so an admin
+     * picking e.g. orange as their accent still got a blue header/nav/
+     * card-trim/CTA everywhere dashboard.css was in play. #0284c7 is the
+     * fallback for the (currently theoretical) case dashboard.css loads
+     * without --strat-accent defined in scope.
+     */
+    --sc-primary: var(--strat-accent, #0284c7);
+    --sc-primary-hover: color-mix(in srgb, var(--strat-accent, #0284c7) 85%, black);
+    --sc-primary-light: color-mix(in srgb, var(--strat-accent, #0284c7) 22%, transparent);
+    /* Matches theme.css's --strat-color-gold — pulled from the new banner
+       art, used for card header dividers/titles so they read as a
+       deliberate accent rather than blending into the body text. */
+    --sc-gold: #eab308;
 
     --sc-radius-lg: 12px;
     --sc-radius-md: 8px;
     --sc-radius-sm: 6px;
 
-    --sc-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-}
-
-body.sc-dark-theme {
-    --sc-bg-page: #0b1329;
-    --sc-bg-card: #1c2541;
-    --sc-bg-surface: #222e50;
-
-    --sc-text-primary: #f8fafc;
-    --sc-text-secondary: #cbd5e1;
-    --sc-text-muted: #64748b;
-
-    --sc-border-color: #2a375e;
-    --sc-border-light: #222e50;
-
-    --sc-primary-light: rgba(2, 132, 199, 0.2);
-    --sc-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+    --sc-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.09), 0 2px 4px -2px rgba(15, 23, 42, 0.07);
 }
 
 /* ---------- reset ---------- */
@@ -92,7 +97,7 @@ body.sc-dark-theme {
 
 /* ---------- layout / header ---------- */
 .sc-header {
-    background-color: var(--sc-text-primary);
+    background-color: var(--sc-header-bg);
     color: #ffffff;
     height: 64px;
     display: flex;
@@ -158,21 +163,45 @@ body.sc-dark-theme {
     flex-shrink: 0;
 }
 .sc-sidebar-group { display: flex; flex-direction: column; gap: 8px; }
+/*
+ * A <button>, not a <div> (2026-07-23) — section headers collapse/expand
+ * now, addressing the sidebar's real growth problem (37 modules already)
+ * instead of an ever-longer static list. Reset button chrome to keep the
+ * same label look it always had.
+ */
 .sc-sidebar-label {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
     font-size: 0.7rem; font-weight: 700; color: var(--sc-text-muted);
-    text-transform: uppercase; letter-spacing: 0.05em; padding-left: 12px;
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 12px;
+    background: none; border: none; font-family: inherit; cursor: pointer;
 }
-.sc-sidebar-item {
+.sc-sidebar-chevron { font-size: 0.7rem; transition: transform 0.15s ease; }
+.sc-sidebar-group.collapsed .sc-sidebar-chevron { transform: rotate(-90deg); }
+.sc-sidebar-group-items { display: flex; flex-direction: column; gap: 8px; }
+.sc-sidebar-group.collapsed .sc-sidebar-group-items { display: none; }
+/*
+ * `.sc-sidebar` prefix on every rule below, not just `.sc-sidebar-item`
+ * alone — found live 2026-07-23: `.sc-root a { color: var(--sc-primary) }`
+ * (the site-wide default link color) has higher specificity than a
+ * single class, so every sidebar item — not just the active one — was
+ * rendering in accent blue regardless of what color was set here. Near-
+ * black (`--sc-border-color`) for the default state, matching the same
+ * "dark text on the mid-slate card background" choice already made for
+ * card titles/CTAs tonight — accent blue now only marks the one active
+ * item, which was the actual intent.
+ */
+.sc-sidebar .sc-sidebar-item {
     display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-    color: var(--sc-text-secondary); font-weight: 600; font-size: 0.9rem;
+    color: var(--sc-border-color); font-weight: 600; font-size: 0.9rem;
     border-radius: var(--sc-radius-md); transition: all 0.15s ease;
 }
-.sc-sidebar-item:hover { background-color: var(--sc-bg-page); color: var(--sc-text-primary); }
-.sc-sidebar-item.active { background-color: var(--sc-primary-light); color: var(--sc-primary); }
+.sc-sidebar .sc-sidebar-item:hover { background-color: var(--sc-bg-page); color: var(--sc-text-primary); }
+.sc-sidebar .sc-sidebar-item.active { background-color: var(--sc-primary-light); color: var(--sc-primary); }
 
 /* ---------- components / cards ---------- */
 .sc-card {
     background-color: var(--sc-bg-card);
+    border: 2px solid var(--sc-border-color);
     border-radius: var(--sc-radius-lg);
     box-shadow: var(--sc-shadow-md);
     padding: 24px;
@@ -181,11 +210,19 @@ body.sc-dark-theme {
 }
 .sc-card-header {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--sc-border-light);
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-gold);
 }
-.sc-card-title { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 700; color: var(--sc-text-primary); }
-.sc-card-cta { font-size: 0.8rem; font-weight: 600; color: var(--sc-primary); text-decoration: none; flex-shrink: 0; }
-.sc-card-cta:hover { color: var(--sc-primary-hover); }
+/*
+ * Title and CTA both dark near-black (2026-07-23, second pass) — the
+ * gold divider above stays as the one accent color; title/CTA reuse
+ * --sc-border-color (the same near-black already used for the card's
+ * own trim) instead of a second darkened-blue tone, since the first
+ * darkened-CTA attempt (color-mix() off the accent) was still reported
+ * as hard to look at against the slate card.
+ */
+.sc-card-title { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 700; color: var(--sc-border-color); }
+.sc-card-cta { font-size: 0.8rem; font-weight: 600; color: var(--sc-border-color); text-decoration: none; flex-shrink: 0; }
+.sc-card-cta:hover { color: var(--sc-gold); }
 
 /*
  * Front-page block card icon badge — same 8-color accent system
@@ -229,7 +266,7 @@ body.sc-dark-theme {
 .sc-label { font-size: 0.85rem; font-weight: 600; color: var(--sc-text-primary); }
 .sc-input {
     width: 100%; padding: 10px 14px; font-size: 0.9rem; font-family: inherit;
-    background-color: #ffffff; border: 1px solid var(--sc-border-color);
+    background-color: var(--sc-bg-surface); border: 1px solid var(--sc-border-color);
     border-radius: var(--sc-radius-md); color: var(--sc-text-primary); transition: all 0.15s ease;
 }
 .sc-input:focus { outline: none; border-color: var(--sc-primary); box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
@@ -240,7 +277,7 @@ body.sc-dark-theme {
 @media (max-width: 1024px) { .sc-stats-grid { grid-template-columns: repeat(2, 1fr); } }
 .sc-stat-box {
     background-color: var(--sc-bg-card); border-radius: var(--sc-radius-lg); box-shadow: var(--sc-shadow-md);
-    padding: 20px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--sc-border-light);
+    padding: 20px; display: flex; align-items: center; gap: 16px; border: 2px solid var(--sc-border-color);
 }
 .sc-stat-icon-wrapper {
     width: 48px; height: 48px; border-radius: 50%; background-color: var(--sc-primary-light);
@@ -262,7 +299,7 @@ body.sc-dark-theme {
     background-color: var(--sc-bg-surface); border: 1px solid var(--sc-border-light); border-radius: var(--sc-radius-md);
     padding: 16px; text-align: center; font-weight: 600; color: var(--sc-text-secondary);
 }
-.sc-quick-link-item:hover { background-color: #ffffff; border-color: var(--sc-primary); }
+.sc-quick-link-item:hover { background-color: #54637d; border-color: var(--sc-primary); }
 
 /* ---------- components / gallery grid ---------- */
 .sc-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 12px; }
