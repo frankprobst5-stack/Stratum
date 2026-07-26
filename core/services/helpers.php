@@ -37,3 +37,23 @@ if (!function_exists('t')) {
         return \Stratum\Core\Translator::get($key, $replacements);
     }
 }
+
+if (!function_exists('sharedPartial')) {
+    /**
+     * Absolute path to a cross-module template partial under
+     * core/templates/partials/ — the Contribution Cards card partials
+     * (video-card.php etc.) started as users-module-only, then needed
+     * to be `include`d from video/gallery/downloads/articles/links'
+     * own templates too once their public listing pages became
+     * per-contributor card grids (Part 3) — promoted to this shared
+     * location once a second module actually needed them, same
+     * "promote once a real second consumer exists" discipline
+     * Slug::make()/AccountExportService already established. __DIR__ is
+     * this file's own location (core/services/), fixed regardless of
+     * which module's template calls it — not the caller's directory.
+     */
+    function sharedPartial(string $name): string
+    {
+        return dirname(__DIR__) . '/templates/partials/' . $name;
+    }
+}

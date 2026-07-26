@@ -50,6 +50,69 @@ final class GalleryService
         );
     }
 
+    /**
+     * Albums this user originally created, newest first — backs the
+     * profile "My Contributions" cards. There's no owner column on
+     * gallery_albums itself, only on gallery_photos — an album's creator
+     * is inferred from whoever uploaded its earliest photo (the batch
+     * inserted together with the album in createAlbum()), same reasoning
+     * DownloadService::listRecentForUser() uses for its v1-version join:
+     * a later addPhotos() call by someone else shouldn't count as "their"
+     * album.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listRecentForUser(int $userId, int $limit = 10): array
+    {
+        $albums = $this->db->table('gallery_albums');
+        $photos = $this->db->table('gallery_photos');
+
+        return $this->db->fetchAll(
+            "SELECT a.* FROM {$albums} a
+             INNER JOIN {$photos} p ON p.id = (
+                 SELECT p2.id FROM {$photos} p2
+                 WHERE p2.album_id = a.id AND p2.deleted_at IS NULL
+                 ORDER BY p2.created_at ASC, p2.id ASC LIMIT 1
+             )
+             WHERE p.uploader_id = :uploader_id AND a.deleted_at IS NULL
+             ORDER BY a.created_at DESC LIMIT " . max(1, $limit),
+            ['uploader_id' => $userId]
+        );
+    }
+
+    /**
+     * One card per contributing user, their most recent album only —
+     * backs the public /gallery aggregator page (Contribution Cards
+     * Part 3). Same "owner = earliest photo's uploader" join
+     * listRecentForUser() above uses, wrapped in a window function
+     * (MySQL 8) partitioned by that owner to pick each contributor's
+     * single latest album.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listLatestPerContributor(int $limit = 20): array
+    {
+        $albums = $this->db->table('gallery_albums');
+        $photos = $this->db->table('gallery_photos');
+
+        return $this->db->fetchAll(
+            "SELECT * FROM (
+                SELECT a.*, p.id AS cover_photo_id, p.uploader_id AS owner_id,
+                       ROW_NUMBER() OVER (PARTITION BY p.uploader_id ORDER BY a.created_at DESC) AS rn
+                FROM {$albums} a
+                INNER JOIN {$photos} p ON p.id = (
+                    SELECT p2.id FROM {$photos} p2
+                    WHERE p2.album_id = a.id AND p2.deleted_at IS NULL
+                    ORDER BY p2.created_at ASC, p2.id ASC LIMIT 1
+                )
+                WHERE a.deleted_at IS NULL AND p.uploader_id IS NOT NULL
+             ) ranked
+             WHERE rn = 1
+             ORDER BY created_at DESC
+             LIMIT " . max(1, $limit)
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findAlbum(int $id): ?array
     {

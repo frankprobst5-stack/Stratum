@@ -160,6 +160,54 @@ final class ArticleService
         );
     }
 
+    /**
+     * One user's own articles, newest first — backs the profile "My
+     * Contributions" cards. $publishedOnly filters out drafts/scheduled-
+     * not-yet-due articles: the private profile shows everything (so a
+     * member can see their own pending submissions), the public wall
+     * passes true so an unapproved draft is never visible there.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listRecentForUser(int $userId, bool $publishedOnly = false, int $limit = 10): array
+    {
+        $where = 'author_id = :author_id AND deleted_at IS NULL';
+        if ($publishedOnly) {
+            $where .= ' AND ' . self::PUBLISHED_CONDITION;
+        }
+
+        return $this->db->fetchAll(
+            'SELECT * FROM ' . $this->db->table('articles') . "
+             WHERE {$where} ORDER BY created_at DESC LIMIT " . max(1, $limit),
+            ['author_id' => $userId]
+        );
+    }
+
+    /**
+     * One card per contributing author, their most recently published
+     * article only — backs the public /articles aggregator page
+     * (Contribution Cards Part 3). Published-only always (there's no
+     * "private view" of this page the way the profile/Wall have) — a
+     * draft pending review must never appear here.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listLatestPerContributor(int $limit = 20): array
+    {
+        $table = $this->db->table('articles');
+
+        return $this->db->fetchAll(
+            "SELECT * FROM (
+                SELECT a.*, ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at DESC) AS rn
+                FROM {$table} a
+                WHERE " . self::PUBLISHED_CONDITION . ' AND deleted_at IS NULL
+             ) ranked
+             WHERE rn = 1
+             ORDER BY created_at DESC
+             LIMIT ' . max(1, $limit)
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {

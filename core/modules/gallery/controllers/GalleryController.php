@@ -9,6 +9,7 @@ use Stratum\Core\Request;
 use Stratum\Core\ReputationService;
 use Stratum\Core\Response;
 use Stratum\Core\SeoService;
+use Stratum\Core\TimeAgo;
 use Stratum\Modules\Comments\CommentService;
 use Stratum\Modules\Users\AuthService;
 
@@ -18,18 +19,36 @@ final class GalleryController
     {
     }
 
+    /** Contribution Cards Part 3, "Rule A" — see VideoController::index()'s docblock for the full reasoning; same shape here. */
     public function index(Request $request): Response
     {
         $service = new GalleryService($this->app->db, $this->storageDir());
+        $rows = $service->listLatestPerContributor();
 
-        $albums = array_map(function (array $album) use ($service): array {
-            $photos = $service->listPhotos((int) $album['id']);
+        $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($rows, 'owner_id'));
 
-            return $album + ['photoCount' => count($photos), 'coverPhoto' => $photos[0] ?? null];
-        }, $service->listAlbums());
+        $cards = array_values(array_filter(array_map(
+            static function (array $a) use ($creators): ?array {
+                $creator = $creators[(int) $a['owner_id']] ?? null;
+                if ($creator === null) {
+                    return null;
+                }
+
+                return [
+                    'title' => $a['title'],
+                    'url' => '/members/' . $creator['username'] . '?type=gallery',
+                    'date' => $a['created_at'],
+                    'timeAgo' => TimeAgo::format($a['created_at']),
+                    'thumbnailUrl' => '/gallery/photos/' . $a['cover_photo_id'] . '/thumbnail',
+                    'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+                ];
+            },
+            $rows
+        )));
 
         $content = $this->app->templates->render('gallery', 'index', [
-            'albums' => $albums,
+            'cards' => $cards,
             'canUpload' => $this->app->auth->can('gallery.upload'),
         ]);
 

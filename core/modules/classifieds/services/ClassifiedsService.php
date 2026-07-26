@@ -79,6 +79,17 @@ final class ClassifiedsService
         );
     }
 
+    /** One user's own listings, newest first — backs the profile "My Contributions" cards. Active and sold alike, same as listListings(). */
+    public function listRecentForUser(int $userId, int $limit = 10): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM ' . $this->db->table('classifieds_listings') . '
+             WHERE user_id = :user_id AND deleted_at IS NULL
+             ORDER BY created_at DESC LIMIT ' . max(1, $limit),
+            ['user_id' => $userId]
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findListing(int $id): ?array
     {
@@ -89,9 +100,15 @@ final class ClassifiedsService
     }
 
     /**
+     * $location is optional (defaults null, appended last) so the
+     * existing five-arg call shape from before the Classifieds
+     * marketplace (Contribution Cards Part 3b) still compiles anywhere
+     * it wasn't updated — free-text (e.g. "Springfield, IL"), not
+     * structured city/zip columns.
+     *
      * @param array{tmpPath: string, originalName: string, mimeType: string, extension: string, size: int}|null $validatedPhoto
      */
-    public function createListing(int $categoryId, int $userId, string $title, string $description, ?string $price, ?array $validatedPhoto): int
+    public function createListing(int $categoryId, int $userId, string $title, string $description, ?string $price, ?array $validatedPhoto, ?string $location = null): int
     {
         $now = date('Y-m-d H:i:s');
 
@@ -106,6 +123,7 @@ final class ClassifiedsService
             'title' => $title,
             'description' => $description !== '' ? $description : null,
             'price' => $price,
+            'location' => $location !== null && $location !== '' ? $location : null,
             'status' => 'active',
             'created_at' => $now,
             'updated_at' => $now,

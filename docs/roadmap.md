@@ -8270,6 +8270,12 @@ This is a real, substantial subsystem (new per-module "my contributions"
 views, new public per-user listing cards, a profile page redesign) —
 needs its own design/scoping pass before estimating, not a quick add.
 
+**Resolved 2026-07-25** — fully built across Slice 1 and Parts 2/3a/3b
+(see the ✅ SHIPPED entries below). The one sub-idea from this note
+that's still genuinely open: the donation-level bar / "donated" badge
+tied to admin-adjustable donation levels — not part of any shipped
+slice, still just an idea.
+
 ### Large feature — Profile Micro-blog (user's "v2", explicitly next version)
 Each user can run a small blog on their own profile:
 - A public page lists every user's blog as a card (name + description of
@@ -8280,6 +8286,683 @@ Each user can run a small blog on their own profile:
 
 Explicitly flagged by the user as next-version, not this round — captured
 here so it isn't lost, not queued ahead of the v1 item above.
+
+**Resolved 2026-07-25** — built as the Blogs module, Part 3c (see ✅
+SHIPPED entry below). The user pulled it back into the same push rather
+than deferring it to an actual separate version.
+
+### Content-Page Spot-Check → Systemic Gray-Text Fix ✅ (SHIPPED 2026-07-23)
+Started as pure verification ("spot-check content pages against the new
+dark palette, no guessing") and turned up a real, wide bug: dozens of
+module templates built before the CSS-variable design system existed
+hardcode literal gray hex text colors (`#666`, `#999`, `#888`, `#333`,
+etc.) via inline `style="color:#666"` attributes. Against the new dark
+page background these render at roughly 3.25:1 contrast — a WCAG AA
+failure, not a preference call. Confirmed live before touching anything:
+`/articles`'s "by admin · date" byline resolved to the raw `#666` value,
+well under the 4.5:1 text-contrast floor.
+
+**Scope, 78 files total**:
+- **67 files** fixed via a perl regex bulk pass, split by template
+  context since admin templates only have `--sc-*` variables in scope
+  (dashboard.css) and public templates rely on `--strat-*`
+  (theme.css): 34 admin-context files → `--sc-text-muted`/
+  `--sc-text-primary`, 33 public-context files → `--strat-muted-text`/
+  `--strat-text`. Pattern: `color:\s*#(666|777|888|999|aaa|bbb|ccc|ddd|
+  eee)` → muted variable, `color:\s*#(000|111|222|333|444|555)` → primary
+  variable, both with a `\b` word boundary so a 6-digit hex like `#6666ff`
+  can't false-match on its leading digits.
+- **9 files** fixed via a second bulk pass for hardcoded light
+  backgrounds (`background:#f4f5f7`) → `--sc-bg-surface` (admin) /
+  `--strat-card-bg` (public) — same "pre-dark-mode literal" origin.
+- **2 files** (`core/admin/templates/block-placements.php`,
+  `block-placement-card.php`) hand-fixed for more varied literal
+  backgrounds/borders (`#fff`, `#fafbfc`, `#ddd`) the two bulk regexes
+  weren't shaped to catch.
+- **3 escapees found only by widening the grep beyond `style="color:...`**,
+  fixed individually once the regex's blind spots became clear:
+  - `core/admin/templates/block-placements.php` — the drag-and-drop
+    region dropzones set `background:#eef2ff`/`#fafbfc` from inline
+    `<script>` JS (`zone.style.background = '#eef2ff'`), not a PHP
+    `style=` attribute, so the attribute-scoped regex never saw it.
+    Dragging a block over a region would have flashed a bright white/
+    lavender box against the dark admin chrome. Fixed to
+    `var(--sc-primary-light)` (dragover) / `var(--sc-bg-surface)`
+    (default/dragleave).
+  - `core/admin/templates/log-viewer.php` — the log-level color was set
+    via a PHP ternary (`color:<?= $entry['level'] === 'error' ?
+    '#c0392b' : '#666' ?>`), so the hex wasn't textually adjacent to
+    `color:` the way the regex required. Fixed the info-level branch to
+    `var(--sc-text-muted)` (left the error branch's `#c0392b` red as-is —
+    reads fine on dark).
+  - `core/modules/articles/services/LatestContentBlock.php` — the
+    front-page hero slider's dot indicator had the color logic
+    **backwards**: `#333` (near-black) for the active dot, `#ccc` (light
+    gray) for inactive ones. On the dark page background this inverted
+    the intended signal — the active dot nearly disappeared while
+    inactive dots stood out. Fixed both the initial PHP-rendered markup
+    and the JS `show()` toggle to use `var(--strat-text)` (active) /
+    `var(--strat-muted-text)` (inactive), reading the CSS custom
+    properties at runtime via `getComputedStyle` in the JS path so it
+    can't drift out of sync with the PHP-rendered initial state.
+
+**Deliberately excluded**:
+- `core/services/Response.php` — its one `color:#aaa` match lives inside
+  the standalone maintenance-mode page's self-contained inline
+  `<style>` block (already dark: `background:#0b0d12; color:#fff`),
+  which never loads theme.css. Applying a `--strat-*` variable here
+  would have broken it outright (undefined custom property). Verified
+  before excluding, not assumed.
+- `core/starters/addon/templates/index.php`,
+  `core/starters/theme/templates/layout.php` — scaffold templates for
+  future new modules/themes, never live-rendered as real content.
+  Deprioritized, not forgotten.
+- **31 files with hardcoded light borders** (`#ddd`/`#ccc`/`#eee`) —
+  checked live and confirmed these read clearly against the dark
+  palette; a light border on a dark background is not a contrast bug
+  the way light-gray *text* on a dark background is. Left as a cosmetic
+  inconsistency with the variable-based system, not urgent.
+
+**Verification**: full `php -l` sweep across every touched file, clean.
+Full `composer test` — `OK (90 tests, 159 assertions)`, all green,
+twice (once after the bulk pass, once after the 3 hand-fixed escapees).
+Live via `preview_eval`/`fetch()`: all 6 original spot-check targets
+(`/forum`, `/wiki`, `/articles`, `/calendar`, `/gallery`, `/chat`) plus
+`/admin/modules` and `/admin/blocks` confirmed zero remaining
+hardcoded-gray matches; `/articles`'s byline text confirmed resolving
+to `rgb(148, 163, 184)` (`--strat-muted-text`) instead of the old
+`#666`; `/admin/blocks` HTML confirmed containing
+`var(--sc-primary-light)`/`var(--sc-bg-surface)` and no leftover
+`#eef2ff`/`#fafbfc`; the front-page hero dot markup confirmed rendering
+`background:var(--strat-text)` for the active dot; `/admin/system/logs`
+confirmed containing `var(--sc-text-muted)` with no leftover `#666`.
+
+### Dead CSS Cleanup: Orphaned Pre-Reskin Topbar Rules ✅ (SHIPPED 2026-07-23)
+`theme.css` still carried the original header's CSS (`.site-topbar`,
+`.site-topbar-inner`, `.topbar-brand`, `.topbar-nav` + its `ul`/`a`/
+`button`/`:hover`/`.active` rules, `.topbar-actions`,
+`.topbar-profile-avatar`) from before the header/nav reskin
+([CSS Integration, Second Slice](#css-integration-second-slice-public-site-headernav-2026-07-21))
+replaced the markup with `.sc-topbar-*` classes. Confirmed dead first,
+not assumed: grepped every `.php` template under `core/`, `themes/`,
+and `public/` for the bare (non-`sc-`-prefixed) class names — zero
+matches anywhere. Removed the full rule block plus a stale comment on
+`.strat-avatar` that still referenced the now-deleted
+`.topbar-profile-avatar` as a comparison point.
+
+The same reskin had also left a **duplicate, actually-dead responsive
+fix** behind: a `@media (max-width: 620px)` block in `theme.css` still
+carried the old "let `.topbar-nav` wrap instead of clip so the mobile
+'More' dropdown trigger doesn't fall off-screen" fix from 2026-07-19.
+That exact fix had already been ported forward onto the new
+`.sc-topbar-nav` class in `dashboard.css` when the reskin shipped
+2026-07-21 (dashboard.css even has its own comment saying so) — so the
+old copy in `theme.css` was pure leftover, not a second code path doing
+anything. Removed it, leaving a short comment pointing at where the
+live version now lives instead of duplicating the explanation.
+`.site-banner`/`.site-banner-img` (visually adjacent in the file, easy
+to mistake for part of the same dead block) were checked separately and
+confirmed still live — untouched.
+
+**Verification**: brace-balance check on the edited file (110 open,
+110 close). Full `php -l` sweep, full `composer test` (90 tests, 159
+assertions), both clean. Live via `preview_eval`: `/`, `/assets/css/
+theme.css`, and `/admin` all still 200. At a real 375px mobile
+viewport, confirmed `.sc-topbar-nav` still correctly gets `order: 3`,
+`flex-basis: 100%`, `overflow-x: visible` from the surviving
+`dashboard.css` rule — the actual behavior the deleted `theme.css` copy
+used to (redundantly) also claim to provide, now proven to come from
+only the one live rule.
+
+### Password Reset Flow ✅ (SHIPPED 2026-07-23)
+Genuinely didn't exist before tonight — grepped the whole codebase for
+"password reset"/"forgot password" and found nothing, confirmed via
+`core/modules/users/routes.php` having no such route. A real gap for a
+production launch serving 8 real clubs' members, not a nice-to-have.
+Building it exposed a second, bigger gap: **no outbound-mail capability
+existed anywhere in this codebase at all** — asked the user how to send
+it rather than guessing (a real vendor/infrastructure decision, not a
+judgment call), landed on PHP's built-in `mail()` since this app's actual
+deployment target (DreamHost-style shared hosting) already has a working
+local MTA; a future swap to real SMTP only touches the one new `Mailer`
+class.
+
+- **`core/services/Mailer.php`** (new) — thin wrapper over `mail()`, no
+  library, matching this app's established "no framework" posture (same
+  reasoning as everywhere else in `docs/architecture.md`). `From`
+  address/name come from new `MAIL_FROM_ADDRESS`/`MAIL_FROM_NAME` .env
+  keys (added to `.env.example` with a note that the default
+  `noreply@localhost` needs to become a real on-domain address before
+  launch, or most hosts will spam-filter it).
+- **`core/modules/users/migrations/008_create_password_resets.php`**
+  (new) — `password_resets` table, same "store only the SHA-256 hash,
+  never the raw token" posture as `007_create_api_tokens.php`. 60-minute
+  TTL, `used_at` timestamp instead of deleting on use (a short audit
+  trail, not a growing log table).
+- **`core/modules/users/services/PasswordResetService.php`** (new) —
+  `createToken()` (invalidates any earlier *unused* token for that user
+  first, so only the most recently requested email link ever works — an
+  old email sitting in an inbox can't reset the password after a newer
+  request superseded it), `findValidByToken()` (hash lookup + `used_at
+  IS NULL` + `expires_at > NOW()`), `markUsed()`.
+- **`AuthService`** gained `findByEmail()` and `updatePasswordHash()` —
+  the latter deliberately takes an already-hashed value (never a
+  plaintext password), mirroring the existing `createUser()`/
+  `createUserWithHash()` split.
+- **`AuthController`** gained four actions: `showForgotPassword`/
+  `sendResetLink` (GET/POST `/forgot-password`) and `showResetForm`/
+  `resetPassword` (GET/POST `/reset-password`). `sendResetLink()` always
+  renders the identical "check your email" response whether or not the
+  address matches a real account — the one place in this app that could
+  otherwise leak which emails are registered, so it deliberately doesn't
+  distinguish. Rate-limited by IP (5/minute) by reusing the existing
+  `ApiRateLimiter` — generic by identifier string, no new table needed,
+  just a `'pwreset:' . $ip` key alongside the existing API-traffic keys.
+  `resetPassword()` validates length (8+) and confirmation match,
+  re-validates the token server-side (never trusts the GET-request
+  `valid` flag alone), and on success renders straight into the login
+  template with a new `$notice` slot (green, mirrors the existing
+  `$error` slot) rather than a session-flash mechanism this app doesn't
+  have — same "just render the template directly" pattern `profile.php`'s
+  `$saved` flag already established.
+- **Templates**: new `forgot-password.php` (email form → "check your
+  inbox" state) and `reset-password.php` (new-password form, or an error
+  state for an invalid/expired/already-used token); `login.php` gained
+  the `$notice` slot and a "Forgot your password?" link.
+- **Tests**: `tests/Core/PasswordResetServiceTest.php` (token
+  creation/resolution, wrong token, expired token — backdated directly
+  via SQL rather than waiting out the real 60-minute TTL, used-token
+  rejection, new-request-invalidates-old-token) and
+  `tests/Core/AuthControllerPasswordResetTest.php` (full controller-level
+  flow: password actually changes and the old one stops working, a
+  reused token 422s on its second attempt, mismatched confirmation
+  rejects without touching the password, and an unknown email still
+  gets the same 200 "check your email" response as a real one). 9 new
+  tests, 90 → 99 total, 159 → 175 assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (99 tests,
+175 assertions, all green) — both after the initial build and again
+after the live end-to-end pass below. Migration applied via
+`bin/install.php`, confirmed via `DESCRIBE strat_password_resets`. Live,
+against the real dev server, as a genuine anonymous session (not the
+already-logged-in browser session left over from earlier tonight — had
+to log out first and re-verify with `credentials:'omit'` before trusting
+any "guest view" check): confirmed `/login` shows the new "Forgot your
+password?" link only when logged out; POST `/forgot-password` with
+`modtest_admin`'s real email returned the generic "check your email"
+response and the server log confirmed `mail()` genuinely attempted
+delivery (`sh: /usr/sbin/sendmail: not found` — this sandbox has no MTA
+installed, which is expected and irrelevant to the code path itself;
+DreamHost-style shared hosting, the real deployment target, has one).
+Since there's no MTA here to deliver the email to, used
+`PasswordResetService::createToken()` directly (the same class the
+controller calls) to stand in for "reading the email" and obtain a real
+token, then drove that token through the actual `/reset-password` GET
+and POST endpoints over real HTTP: confirmed the old password
+(`StratumTest123!`) now 401s at `/login` and the new one logs in
+successfully (redirects to `/`). Reset the password back to
+`StratumTest123!` through the same real reset flow afterward (not a
+direct DB write) so the standing `modtest_admin` test credential stays
+exactly as future sessions expect it.
+
+**Not done**: no "resend" cooldown UI (the 5/minute IP rate limit covers
+abuse, but a user who doesn't see the email has no in-app way to ask
+again faster than refreshing the form); no admin-triggered reset (an
+admin can't force-reset a member's password from `/admin/users` today,
+only the member themselves via email).
+
+### User Contribution Cards — Slice 1: Profile Page + Quick-Add + Cards ✅ (SHIPPED 2026-07-23)
+First real slice of the feature the user called "the biggest change over
+the next few days" — planned via a formal plan-mode pass (three parallel
+research audits: content-creation flows across the six target modules,
+the profile/badges/ranks/donations system, and every module's public
+listing pages) before writing any code, since this touches six modules
+plus a profile-page redesign. Two scope decisions confirmed with the
+user before starting: member-submitted articles save as **drafts**
+(admin approves), not published immediately like the other five
+already-existing member create flows; the donation badge **reuses the
+existing Badges system as-is** (admin creates/awards a "Donor" badge via
+the already-built `/admin/badges`) rather than a new progress-bar/tier
+subsystem.
+
+**What this slice covers**: the profile-page experience itself — rank
+pill, badges row, a quick-add box, and read-only "My Contributions"
+cards on both the private profile and the public wall (`/members/
+{username}`). **Explicitly deferred to a later slice**: contributor
+cards on each module's own public *listing* page (a card per uploader
+on the public Videos page, say) — that needs new group-by-contributor-
+across-all-users queries per module, a distinct chunk of work from "show
+one user their own stuff." Profile Micro-blog (v2) remains untouched,
+already flagged by the user as next-version.
+
+**Research findings that shaped the build**: five of six modules
+(video/classifieds/downloads/links/gallery) already had a working,
+member-facing create flow — only **articles** was admin-only. Owner
+columns exist directly on the parent row for four modules, but
+**downloads and gallery don't** — ownership only lives on the child
+table (`downloads_versions.uploader_id`, `gallery_photos.uploader_id`),
+so "my downloads"/"my albums" needed a join to the *earliest* child row,
+not just any. No module had any "list this user's content" query or any
+public-listing pagination/grouping at all before this. `ranks.icon`
+exists but has never been populated/rendered anywhere — rendered as an
+existing `.strat-pill` instead of building new icon-upload UI, since no
+admin UI for ranks exists at all today and that was out of scope. The
+established `<details><summary>` zero-JS inline-form pattern (already
+used in `profile.php`'s own "Delete my account" and forum's "Add a
+poll") became the quick-add box's mechanism, no new JS needed.
+
+- **Per-module `listRecentForUser()`** added to all six services
+  (`VideoService`, `ClassifiedsService`, `DownloadService`,
+  `ArticleService` — with a `$publishedOnly` param — `LinkService`,
+  `GalleryService`), each most-recent-first. `DownloadService`'s and
+  `GalleryService`'s join specifically to the *v1 version*/*earliest
+  photo* respectively — a later contribution to someone else's file/
+  album (both `addVersion()`/`addPhotos()` allow a different uploader)
+  correctly doesn't count as "their" download or album.
+- **`core/services/ContributionAggregator.php`** (new) — the actual
+  cross-module aggregator used by the profile controllers. Originally
+  planned to be constructed with the six module *service* objects
+  directly, but building it surfaced a real, previously-undocumented-in-
+  this-session architectural rule this codebase already enforces
+  consistently: confirmed via `grep` that **zero** `core/services/*.php`
+  file imports any `Stratum\Modules\*` class — core genuinely cannot
+  depend on a module's own namespace, only the reverse (the existing
+  `AccountExportService`, which aggregates a user's authored content for
+  data export, already solves this by writing its own raw SQL against
+  module tables directly rather than calling module service methods).
+  `ContributionAggregator` follows that exact same established pattern —
+  gated by `ModuleManager::isEnabled()`, one private per-module query
+  method, normalized into `{title, url, date, thumbnailUrl,
+  statusLabel}`. The module-level `listRecentForUser()` methods above
+  still exist and are independently correct/tested, just not the thing
+  this particular aggregator calls — a deliberate, disclosed deviation
+  from the plan's literal wiring description, not from its intent.
+- **Articles public create path** (new) — `articles.create` capability
+  (added to `module.json`'s `provides_capabilities`, auto-registered by
+  `ModuleManager::syncCapabilities()` on the next request, same as every
+  other module-declared capability), new `GET/POST /articles/create` on
+  the public `ArticleController` (`showCreate`/`create`), a minimal
+  public form (`templates/create.php`, trimmed from the admin form's
+  field set — no publish/schedule controls, since `create()` hardcodes
+  `publish_action => 'draft'` server-side regardless of what's
+  submitted, the actual moderation guard, not just a UI omission).
+- **Quick-add box** on `profile.php` — six `<details>` sections
+  (Video/Classifieds/Download/Link/Gallery image/Article), each posting
+  to that module's existing create route unchanged. Known, accepted
+  limitation: the five pre-existing create actions keep their own
+  current post-submit redirect rather than returning to `/profile` —
+  repointing five already-working controllers' redirects was deferred,
+  not attempted.
+- **Contribution cards** — new shared partial
+  `core/modules/users/templates/partials/contribution-card.php`,
+  included (not `TemplateEngine::render()`'d — that has no notion of
+  sub-template partials) from a `foreach` in both `profile.php` and
+  `member-profile.php`, reusing existing `.strat-list-row`/`.strat-pill`
+  CSS, no new components. `ProfileController::show()` passes drafts
+  included; `MemberProfileController::show()` passes `publishedOnly:
+  true` so an unapproved draft article never appears on the public wall.
+- **Layout restructure**, both templates: heading → avatar → rank pill
+  → badges row → (profile.php only) "View My Wall" link — renamed from
+  "View public profile," same `/members/{username}` route, no new page
+  → (profile.php only) quick-add box → contribution card sections.
+
+**Tests**: `tests/Core/ContributionAggregatorTest.php` (one test per
+module including the downloads-version-join and gallery-cover-photo-
+join cases specifically, plus the draft-vs-`publishedOnly` visibility
+split, plus a zero-contributions user getting `[]`) and
+`tests/Core/ArticleControllerCreateTest.php` (confirms `create()`
+always saves a draft even when the request explicitly tries to force
+`publish_action=now`, confirms the capability gate, confirms a guest is
+redirected to login). 11 new tests, 99 → 110 total, 175 → 202 assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (110 tests,
+202 assertions, all green). Live, end-to-end, as `modtest_member` over
+real HTTP (not just the test suite): confirmed all six quick-add
+sections render; submitted one real item of each type (downloads/
+gallery via genuine `FormData`/`Blob` multipart uploads, since both
+require a real file) and confirmed all six appeared as cards under "My
+Contributions"; confirmed the article quick-add saved as a draft
+(showed "Pending review," no clickable link) even though the request
+explicitly sent `publish_action=now` — the server-side guard held;
+confirmed the draft was absent from the public `/articles` listing;
+awarded a test "Donor" badge via the real `BadgeService` (the same one
+`/admin/badges` calls) and confirmed it rendered on both the private
+profile and the public wall; confirmed the public wall
+(`/members/modtest_member`) showed the five published contribution
+sections but correctly omitted the "Articles" section entirely (the
+draft article's title didn't appear anywhere on the page). No server
+errors in the log across any of this. All test content (video,
+classified, download file + its uploaded file on disk, link + its
+throwaway category, article, gallery album + its uploaded image/
+thumbnail on disk) and the test badge were deleted afterward; the
+`articles.create` grant to the `member` role was **kept**, since it's
+the actual intended end state of this feature, not test data.
+
+### User Contribution Cards, Part 2: Visual Foundation + "My Wall" Tabs ✅ (SHIPPED 2026-07-24)
+
+The user supplied a fuller spec for the complete Contribution Cards
+vision beyond Slice 1 above, and asked for it split into two parts and
+logged here so work could proceed through it across sessions. Planned
+via a formal plan-mode pass (research confirmed: no blog/microblog
+module exists anywhere in this codebase, `classifieds_listings` has no
+location column, and no relative "time ago" formatting utility exists
+anywhere). Part 2 below is built, tested, and live-verified; Part 3
+(public aggregator pages, Classifieds marketplace, Blogs) is still
+planned, not started — see its own entry further down.
+
+**Standing decision**: no AJAX, no JS framework, anywhere in this
+work — matches the zero-JS `<details>`-based quick-add box Slice 1
+already shipped. Tab filtering uses plain server-rendered `?type=X`
+query-param links, the same pattern the admin log viewer's
+`?level=error` already establishes, not client-side JS.
+
+1. **`core/services/TimeAgo.php`** (new) — relative-time formatter
+   ("2 hours ago" → "5 days ago," falls back to a plain date
+   (`M j, Y`) past 30 days), matching `Slug::make()`'s static-helper
+   shape. `ContributionAggregator::forUser()` pre-formats a `timeAgo`
+   string into every item rather than leaving templates to call the
+   class directly — checked first: no template anywhere in this
+   codebase calls a service class directly, only `e()`/`route()`/`t()`
+   helpers, so `TimeAgo::format()` stayed out of the templates
+   entirely to match that convention.
+2. **`ContributionAggregator` gained a `creator` sub-shape**
+   (`{username, avatarUrl}`) on every item — fetched once per
+   `forUser()` call (not re-joined per row, since the whole call is
+   already scoped to one user), plus module-specific additions:
+   `priceLabel` on classifieds (`"$42.50"` or `"Contact for price"`
+   when `price` is null) and `excerpt` on articles (feeds the article
+   card's 2-line clamp).
+3. **Per-type card partials** replace Slice 1's single generic
+   `contribution-card.php`:
+   - `video-card.php` — 16:9 thumbnail box (new `.strat-video-card-
+     thumb` CSS), centered play glyph (`&#9658;` Unicode character,
+     not an icon asset — matches this app's existing emoji/glyph
+     convention for iconography elsewhere)
+   - `classified-card.php` — price badge pinned top-right
+     (`.strat-price-badge`, `position: absolute`)
+   - `article-card.php` — vertical text card, `-webkit-line-clamp: 2`
+     excerpt; deliberately named/commented for dual use once Blogs
+     (Part 3) exists, since both are "title + excerpt + date" content
+     with no real thumbnail requirement
+   - `gallery-card.php` — reuses the *existing* `.strat-photo-tile`/
+     `.strat-photo-grid` components from the gallery module's own
+     native pages, deliberately **not** true Pinterest masonry (real
+     masonry needs CSS columns or JS-computed row spans — flagged as a
+     scoping simplification, not silently decided)
+   - `generic-row-card.php` — Slice 1's original row style, kept as-is
+     for Downloads/Links (the spec doesn't call out a distinct visual
+     for either)
+   - `card-footer.php` — universal footer (creator avatar/initials +
+     username, linking to their Wall + `timeAgo`), included as the
+     last child inside every other partial's own card wrapper (not a
+     floating sibling — the first draft got this wrong, caught before
+     shipping: the footer needs to be *inside* the same
+     `.strat-media-card`/`.strat-list-row` div to read as one card)
+4. **Tab filtering on the *existing* `/members/{username}` page** (not
+   a new route — it already carries the profile header from Slice 1) —
+   `All / Videos / Photos / Classifieds / Articles / Downloads / Links
+   / Blogs`, server-rendered `?type=X` links, `MemberProfileController`
+   validates against a `VALID_TAB_TYPES` whitelist (invalid/missing
+   falls back to `all`) and filters `ContributionAggregator`'s
+   already-grouped result via `array_intersect_key`. Two judgment calls
+   made explicit here: the spec's own tab list omitted "Links" —added
+   it anyway rather than leaving one real content type with no way to
+   filter to it; "Blogs" tab renders now even though `ContributionAggregator`
+   has no `blog` section yet (Part 3), so it's simply always empty
+   until that module exists, instead of needing this list edited twice.
+
+**Tests**: `tests/Core/TimeAgoTest.php` (just-now/minutes/hours/days
+boundaries, the >30-day plain-date fallback), extended
+`ContributionAggregatorTest.php` (creator/timeAgo assertions on the
+video test, a new price-label-null-vs-set pair of tests, an excerpt
+assertion on the published-article test), and
+`tests/Core/MemberProfileControllerTabFilterTest.php` (a real request
+with `?type=video` shows only that section's title and hides the
+other's; an invalid `?type=` value falls back to showing everything).
+8 new tests, 110 → 118 total, 202 → 220 assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (118
+tests, 220 assertions, all green). Live as `modtest_member` over real
+HTTP: quick-added a video, a classified ($42.50), and an article with a
+real excerpt; confirmed `/profile` rendered the new
+`.strat-video-card-thumb`/`.strat-video-card-play`,
+`.strat-price-badge` with `$42.50`, and `.strat-media-card-excerpt`
+markup, plus the universal footer showing `modtest_member` and "just
+now"; confirmed the public wall's tab bar rendered all 8 tabs;
+confirmed `?type=video` showed only the video title and correctly hid
+the classified title, while the unfiltered page showed both; confirmed
+the draft article stayed correctly absent from the public wall
+regardless of tab (same guard Slice 1 already established, still
+holding). No server errors in the log. All test content (video,
+classified, article) deleted afterward.
+
+### User Contribution Cards, Part 3a: Public Aggregator Pages ✅ (SHIPPED 2026-07-25)
+
+The public listing pages for video/gallery/downloads/articles/links
+changed from "every item, flat" to Contribution Cards' "Rule A": one
+card per contributing user (their latest item only), each linking to
+that contributor's Wall (`/members/{username}?type=X`), never the
+item's own show page — clicking through to the actual item happens
+from the Wall, one click further in. Builds directly on Part 2's card
+partials/`TimeAgo`/`creator` shape, which is why Part 2 shipped first.
+
+**New `listLatestPerContributor()` per module** — none of the five
+existing `list*()` methods returned anything grouped this way; every
+one was a flat, ungrouped set. Used a `ROW_NUMBER() OVER (PARTITION BY
+... ORDER BY created_at DESC)` window function (MySQL 8, the version
+this app already targets everywhere — confirmed via `docker-compose
+*.yml`), not a correlated subquery, the standard efficient shape for
+"top-1-row-per-group." Video/Links/Articles partition directly on their
+own `uploader_id`/`submitted_by`/`author_id` column. **Downloads and
+Gallery partition on a column from a *joined* table** (the v1-version's
+`uploader_id`, the earliest-photo's `uploader_id` respectively, same
+"owner ≠ any contributor" reasoning Part 1/2's `ContributionAggregator`
+already established) — **caught a real bug before shipping**: the
+partition key came from the joined table but was never actually
+`SELECT`ed as an output column in either query, so the controller
+would have had no way to know which contributor a given row belonged
+to. Found by re-reading the query while writing the controller, fixed
+by adding `v.uploader_id AS owner_id`/`p.uploader_id AS owner_id`
+before any test or live check ran against it — video/links/articles
+never had this bug since their partition column was already part of
+their own `SELECT *`.
+
+**`AuthService::findByIds()`** (new) — batch creator lookup so
+rendering up to 20 cards costs one query, not 20; same `bindIdList()`
+placeholder-building helper `ForumService` already established for the
+identical "batch of ids" problem (`likeCountsForPosts()`).
+
+**Shared card partials relocated** from `core/modules/users/templates/
+partials/` to a new `core/templates/partials/` — they'd only ever been
+included by the `users` module's own two templates (Part 1/2), but
+five *other* modules' public listing pages now need them too, and
+`core/modules/{module}/templates/` directories can't cleanly reach into
+a sibling module's `templates/` folder. New `sharedPartial(string $name):
+string` global helper (`core/services/helpers.php`, same bare-function
+convention as `e()`/`route()`/`t()`) resolves the path via `__DIR__`
+relative to `helpers.php`'s own fixed location, not the caller's —
+works identically no matter which module's template calls it. Promoted
+once a second real consumer needed it, same discipline `Slug::make()`/
+`AccountExportService` already established in this codebase.
+
+Each controller normalizes its module's raw rows into the same
+`{title, url, date, timeAgo, thumbnailUrl, statusLabel, creator}` shape
+`ContributionAggregator` already uses — `url` set to the contributor's
+Wall link (not the item link), everything else identical — so the
+existing Part 2 card partials render them with zero changes needed.
+
+**Tests**: `tests/Core/LatestPerContributorTest.php` — one test per
+module, each creating two contributions from the same user (an older
+one explicitly backdated) plus one from a second user, asserting the
+query returns exactly one row per contributor and that row is the
+*newer* one — this is what actually caught the downloads/gallery
+missing-column bug above, before any live check did.
+`tests/Core/VideoAggregatorPageTest.php` — a full controller-level
+check that the rendered page links to the contributor's Wall and
+explicitly does *not* contain a link to the video's own show page. 6
+new tests, 118 → 124 total, 220 → 233 assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (124
+tests, 233 assertions, all green) — run once after the initial build,
+again after the shared-partials relocation (confirmed `/profile` and
+the public Wall both still 200 immediately after the move, before
+writing any new code on top of it). Live as `modtest_member` over real
+HTTP: quick-added two videos a second apart, confirmed `/videos` showed
+only the newer title, correctly omitted the older one, linked to
+`/members/modtest_member?type=video`, rendered the play-icon overlay
+and the creator footer; same pattern repeated for a real downloads
+upload (`generic-row-card.php` path, distinct from video's
+`.strat-media-card` path) with an identical result. Gallery/articles/
+links aggregator pages confirmed 200 with no server errors (their query
+logic already covered by the per-module test above). All test videos/
+files (plus the uploaded file on disk) deleted afterward.
+
+**Not done, this slice** (see Part 3b/3c below): the Classifieds
+marketplace layout and the Blogs module.
+
+### User Contribution Cards, Part 3b: Classifieds Marketplace ✅ (SHIPPED 2026-07-25)
+
+The one module that deliberately does *not* get the "Rule A" aggregator
+treatment Part 3a shipped for the other five — per the spec's own
+"Rule B," every active classified shows individually, from every
+seller, not collapsed to one card per contributor. Still grouped by
+category (unchanged from before), just upgraded from a bare `<ul><li>`
+list to the real marketplace card (price badge + location) Part 2
+already built the CSS/partial for but classifieds hadn't used yet.
+
+- **`core/modules/classifieds/migrations/002_add_location.php`** (new)
+  — nullable `location VARCHAR(191)`, free-text (e.g. "Springfield,
+  IL"), not structured city/zip columns — matches this app's existing
+  preference for simple schemas over structured geo data everywhere
+  else. `ClassifiedsService::createListing()` gained `$location` as an
+  optional trailing parameter (defaults null) rather than inserting it
+  earlier in the signature, so every existing call site (including two
+  test files) that doesn't pass it still compiles unchanged.
+- **`ClassifiedsController::index()`** rewritten: still one query per
+  category via the existing `listListings()`, but now batch-fetches
+  every listing's seller via `AuthService::findByIds()` (same pattern
+  Part 3a's five controllers established) and normalizes each into the
+  same card shape, `priceLabel`/`location` included. Card `url` points
+  to the listing's own page (`/classifieds/listings/{id}`), **not** the
+  seller's Wall — the classified itself already *is* the public
+  listing, per the original Contribution Cards spec's own explicit
+  carve-out for this module.
+- **`classified-card.php`** partial (Part 2) gained a location line
+  (📍 + the text), rendered only when set.
+- Both create forms (`classifieds/templates/form.php` and the
+  quick-add box's classifieds section in `profile.php`) gained an
+  optional Location field.
+
+**Tests**: `tests/Core/ClassifiedsMarketplaceTest.php` — location saves
+correctly / stays null when omitted, and (the test that actually
+matters for "Rule B") two listings posted by the *same* seller both
+appear individually on the public page rather than collapsing to one
+card, confirming this module correctly diverges from Part 3a's
+per-contributor pattern. 3 new tests, 124 → 127 total, 233 → 240
+assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (127
+tests, 240 assertions, all green). Migration applied via
+`bin/install.php`, confirmed via `DESCRIBE strat_classifieds_listings`.
+Live as `modtest_member`: quick-added a listing with a price and a
+location, confirmed the public `/classifieds` page rendered the price
+badge (`$99.99`), the location line ("Portland, OR"), and the creator
+footer. No server errors. Test listing deleted afterward.
+
+### User Contribution Cards, Part 3c: Blogs Module ✅ (SHIPPED 2026-07-25)
+
+Blogs / Profile Micro-blog (v2, pulled back into scope from an earlier
+"deferred" note) — a genuinely new module, `core/modules/blog/`,
+following the exact scaffolding shape every existing content module
+already uses (migration, service, controller, `routes.php`,
+`module.json`, `Module.php`, templates). This was the last remaining
+piece of the full Contribution Cards spec — closes out Part 3, and
+with it the entire multi-part feature the user's original pasted spec
+kicked off.
+
+- **`blog_posts` table** (new migration) — `id, user_id, title, body,
+  created_at, updated_at, deleted_at`. Deliberately no categories
+  column: a personal blog, unlike every other module here, isn't
+  categorized.
+- **`BlogService`** — `create()`, `find()`, and
+  `listLatestPerContributor()` using the same window-function pattern
+  Part 3a established for the other five modules (Blogs partitions
+  directly on its own `user_id`, no joined-table gotcha).
+- **`BlogController`** (public) — `index()` is a Rule A aggregator page
+  (one card per contributor, links to their Wall) built from
+  `article-card.php` + `SeoService::excerpt()` (existing helper,
+  explicitly designed for "pages with no dedicated excerpt column").
+  `show()` renders the full post via `BBCodeParser::render()`.
+  `create()` is gated by a new `blogs.create` capability and
+  **publishes immediately** — unlike Articles, no moderation/draft step
+  was ever specified for blogs, so it just redirects straight to
+  `/blogs/{id}` on success.
+- **Wired into three places**: `ContributionAggregator` gained a 7th
+  section (`blog`); the quick-add box on `profile.php` gained a "Write
+  a Blog Post" `<details>` section (title + body only, no categories);
+  the Wall's "Blogs" tab — scaffolded back in Part 2 but always empty
+  until now — shows real content for the first time.
+
+**Tests**: `tests/Core/BlogModuleTest.php` — create/find, the
+collapse-to-newest-per-contributor query, capability gating (403 when
+missing, and a real assertion this time — checks
+`listLatestPerContributor()` for the attempted title rather than the
+original draft's meaningless `find(0)` check), immediate-publish
+behavior, the aggregator page's Wall link, `ContributionAggregator`
+including the new section, and the Wall's Blogs tab rendering real
+content. 7 new tests, 127 → 134 total, 240 → 253 assertions.
+
+**Verification**: full `php -l` sweep, full `composer test` (134
+tests, 253 assertions, all green). Migration discovered and applied via
+`bin/install.php` only after `module.json`/`Module.php` existed —
+`ModuleManager` won't discover a module's migrations without them.
+`blogs.create` granted to the `member` role directly via
+`PermissionEngine::grant()` (same one-off grant pattern used earlier
+for `articles.create`). Live as `modtest_member` over real HTTP:
+confirmed the quick-add box appears on `/profile`, posted a real blog
+with `[b]bold[/b]` BBCode in the body, confirmed the post's own
+`/blogs/{id}` page renders it as `<strong>bold</strong>` (this app's
+`BBCodeParser` output for `[b]`, not a literal `<b>` tag) with a
+working author link, confirmed the post appears in `/profile`'s "My
+Contributions," on the public `/blogs` aggregator page (linking to
+`/members/modtest_member?type=blog`, with a real excerpt), and on the
+Wall's Blogs tab. No server errors throughout. Test post deleted
+afterward; no uploaded files to clean up since blog posts have no
+file/image fields.
+
+**Part 3 complete.** All three pieces of the original spec's public/
+global half are now shipped: aggregator pages (3a), the Classifieds
+marketplace carve-out (3b), and Blogs (3c). Combined with Part 1/2's
+profile-page half, the full Contribution Cards feature from the user's
+original spec is built end-to-end.
+
+### Design note: alternate dark palette under consideration (not applied, 2026-07-24)
+
+A colleague of the user's suggested three darker, less-slate-tinted
+gray palette options as a possible refinement over the current
+dark-by-design palette (`docs/roadmap.md`'s "Default Palette Overhaul:
+Dark-by-Design" entry). Logged here for future consideration —
+**none of these have been applied**:
+
+- **Option 1, "Modern Charcoal"** (recommended by the colleague) — body
+  `#121214`, content panels `#1E1F22`, borders `#2B2D31`. A neutral
+  gray with the slate tint removed entirely.
+- **Option 2, "True Monochromatic"** — body `#0D1117`, content panels
+  `#161B22`, borders `#30363D`. Near-black, GitHub/Discord-style.
+- **Option 3, "Cool Titanium"** — body `#0F172A`, content panels
+  `#1E293B`, borders `#334155`. Keeps a cool undertone to blend with
+  the existing blue header banner. Checked against the current live
+  values, not assumed: `--strat-bg` is `#12141c` and `--strat-card-bg`
+  is `#475569` today — close in spirit (same Tailwind-slate family) but
+  not the same values, so this is a real change, not a near no-op.
+  `--sc-bg-surface` (`#334155`) does happen to already match this
+  option's border color exactly.
+
+If adopted later, this would replace CSS variable values in
+`public/assets/css/theme.css`/`dashboard.css` (`--strat-bg`,
+`--strat-card-bg`, `--sc-bg-surface`, etc.) rather than touching
+individual templates — the whole point of the CSS-variable system
+built during the CSS Integration slices.
 
 ---
 

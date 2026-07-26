@@ -1,6 +1,10 @@
 <?php
 /**
- * @var array<int, array<string, mixed>> $albums each with 'photoCount', 'coverPhoto'
+ * One card per contributing user (their latest album), not a flat album
+ * list — Contribution Cards Part 3, "Rule A". Each card links to the
+ * contributor's Wall, not the album's own page.
+ *
+ * @var array<int, array{title: string, url: string, timeAgo: string, thumbnailUrl: string, creator: array{username: string, avatarUrl: ?string}}> $cards
  * @var bool $canUpload
  */
 ?>
@@ -10,20 +14,12 @@
     <p><a href="<?= e(route('/gallery/create')) ?>">Create an album</a></p>
 <?php endif; ?>
 
-<?php if ($albums === []): ?>
+<?php if ($cards === []): ?>
     <p class="strat-muted">No albums yet.</p>
 <?php else: ?>
     <div class="strat-photo-grid">
-        <?php foreach ($albums as $album): ?>
-            <a class="strat-photo-tile" href="<?= e(route('/gallery/albums/' . $album['id'])) ?>">
-                <?php if ($album['coverPhoto'] !== null): ?>
-                    <img src="<?= e(route('/gallery/photos/' . $album['coverPhoto']['id'] . '/thumbnail')) ?>" alt="">
-                <?php endif; ?>
-                <div class="strat-photo-tile-caption">
-                    <strong><?= e($album['title']) ?></strong>
-                    <span class="strat-muted"><?= (int) $album['photoCount'] ?> photos</span>
-                </div>
-            </a>
+        <?php foreach ($cards as $item): ?>
+            <?php include sharedPartial('gallery-card.php'); ?>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>

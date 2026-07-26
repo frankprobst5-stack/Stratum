@@ -8,6 +8,7 @@ use Stratum\Core\App;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 use Stratum\Core\SeoService;
+use Stratum\Core\TimeAgo;
 use Stratum\Modules\Comments\CommentService;
 use Stratum\Modules\Users\AuthService;
 
@@ -17,17 +18,46 @@ final class VideoController
     {
     }
 
+    /**
+     * Contribution Cards Part 3, "Rule A" — the public listing shows one
+     * card per contributing user (their latest upload), not a flat list
+     * of every video. Clicking a card deep-links to that contributor's
+     * Wall (`/members/{username}?type=video`), not the video's own show
+     * page — the aggregator's whole point is "see who's active," the
+     * item itself is one click further in.
+     */
     public function index(Request $request): Response
     {
         $service = new VideoService($this->app->db, $this->storageDir());
+        $rows = $service->listLatestPerContributor();
 
-        $categories = array_map(
-            fn (array $c): array => $c + ['videos' => $service->listVideos((int) $c['id'])],
-            $service->listCategories()
-        );
+        $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($rows, 'uploader_id'));
+
+        $cards = array_values(array_filter(array_map(
+            static function (array $v) use ($creators): ?array {
+                $creator = $creators[(int) $v['uploader_id']] ?? null;
+                if ($creator === null) {
+                    return null;
+                }
+
+                return [
+                    'title' => $v['title'],
+                    'url' => '/members/' . $creator['username'] . '?type=video',
+                    'date' => $v['created_at'],
+                    'timeAgo' => TimeAgo::format($v['created_at']),
+                    'thumbnailUrl' => $v['source_type'] === 'youtube' && !empty($v['external_id'])
+                        ? 'https://img.youtube.com/vi/' . $v['external_id'] . '/mqdefault.jpg'
+                        : null,
+                    'statusLabel' => null,
+                    'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+                ];
+            },
+            $rows
+        )));
 
         $content = $this->app->templates->render('video', 'index', [
-            'categories' => $categories,
+            'cards' => $cards,
             'canUpload' => $this->app->auth->can('video.upload'),
         ]);
 

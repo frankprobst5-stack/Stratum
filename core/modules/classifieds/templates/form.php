@@ -29,9 +29,13 @@
         <input type="text" id="price" name="price" placeholder="25.00">
     </p>
     <p>
+        <label for="location">Location (optional)</label><br>
+        <input type="text" id="location" name="location" placeholder="Springfield, IL">
+    </p>
+    <p>
         <label for="photo">Photo (optional)</label><br>
         <input type="file" id="photo" name="photo">
-        <br><small style="color:#666;">Max 10MB. Allowed types: JPEG, PNG, GIF, WebP.</small>
+        <br><small style="color:var(--strat-muted-text);">Max 10MB. Allowed types: JPEG, PNG, GIF, WebP.</small>
     </p>
     <button type="submit">Post listing</button>
 </form>

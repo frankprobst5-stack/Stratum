@@ -15,6 +15,12 @@ $admin = new ArticlesAdminController($app);
 
 $router->get('/articles', [$public, 'index']);
 $router->get('/article-image/{filename}', [$public, 'image']);
+
+// Literal path registered before the {slug}-pattern route below, same
+// ordering discipline as every other module's routes.php.
+$router->get('/articles/create', [$public, 'showCreate']);
+$router->post('/articles/create', [$public, 'create']);
+
 $router->get('/articles/{slug}/history', [$public, 'history']);
 $router->get('/articles/{slug}/history/{revisionId}', [$public, 'showRevision']);
 $router->post('/articles/{slug}/history/{revisionId}/restore', [$public, 'restoreRevision']);

@@ -88,6 +88,46 @@ final class VideoService
         );
     }
 
+    /** One user's own uploads across every category, newest first — backs the profile "My Contributions" cards. */
+    public function listRecentForUser(int $userId, int $limit = 10): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM ' . $this->db->table('videos') . '
+             WHERE uploader_id = :uploader_id AND deleted_at IS NULL
+             ORDER BY created_at DESC LIMIT ' . max(1, $limit),
+            ['uploader_id' => $userId]
+        );
+    }
+
+    /**
+     * One card per contributing user, their most recent upload only —
+     * backs the public /videos aggregator page (Contribution Cards Part
+     * 3, "Rule A": group by contributor, not a flat item list). Window
+     * function (MySQL 8, confirmed the version this app targets) rather
+     * than a correlated subquery — the standard, most efficient shape
+     * for "top-1-row-per-group" here. uploader_id IS NOT NULL excludes
+     * videos whose uploader account was deleted (uploader_id -> SET
+     * NULL on delete) — nothing meaningful to group an anonymous
+     * upload's card under.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listLatestPerContributor(int $limit = 20): array
+    {
+        $table = $this->db->table('videos');
+
+        return $this->db->fetchAll(
+            "SELECT * FROM (
+                SELECT v.*, ROW_NUMBER() OVER (PARTITION BY uploader_id ORDER BY created_at DESC) AS rn
+                FROM {$table} v
+                WHERE deleted_at IS NULL AND uploader_id IS NOT NULL
+             ) ranked
+             WHERE rn = 1
+             ORDER BY created_at DESC
+             LIMIT " . max(1, $limit)
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findVideo(int $id): ?array
     {

@@ -7,6 +7,8 @@ namespace Stratum\Modules\Links;
 use Stratum\Core\App;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
+use Stratum\Core\TimeAgo;
+use Stratum\Modules\Users\AuthService;
 
 final class LinksController
 {
@@ -14,17 +16,37 @@ final class LinksController
     {
     }
 
+    /** Contribution Cards Part 3, "Rule A" — see VideoController::index()'s docblock (video module) for the full reasoning; same shape here. */
     public function index(Request $request): Response
     {
         $service = new LinkService($this->app->db);
+        $rows = $service->listLatestPerContributor();
 
-        $categories = array_map(
-            fn (array $c): array => $c + ['links' => $service->listLinks((int) $c['id'])],
-            $service->listCategories()
-        );
+        $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($rows, 'submitted_by'));
+
+        $cards = array_values(array_filter(array_map(
+            static function (array $l) use ($creators): ?array {
+                $creator = $creators[(int) $l['submitted_by']] ?? null;
+                if ($creator === null) {
+                    return null;
+                }
+
+                return [
+                    'title' => $l['title'],
+                    'url' => '/members/' . $creator['username'] . '?type=links',
+                    'date' => $l['created_at'],
+                    'timeAgo' => TimeAgo::format($l['created_at']),
+                    'thumbnailUrl' => null,
+                    'statusLabel' => null,
+                    'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+                ];
+            },
+            $rows
+        )));
 
         $content = $this->app->templates->render('links', 'index', [
-            'categories' => $categories,
+            'cards' => $cards,
             'canSubmit' => $this->app->auth->can('links.create'),
         ]);
 

@@ -8,6 +8,7 @@ use Stratum\Core\App;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 use Stratum\Core\SeoService;
+use Stratum\Core\TimeAgo;
 use Stratum\Modules\Users\AuthService;
 
 final class ClassifiedsController
@@ -16,13 +17,48 @@ final class ClassifiedsController
     {
     }
 
+    /**
+     * Contribution Cards Part 3, "Rule B" — the one module that does
+     * *not* get the aggregator treatment: every active listing shows,
+     * individually, from every seller — not one card per contributor.
+     * Still grouped by category (unchanged from before), just upgraded
+     * from a bare list to the real marketplace card (price badge +
+     * location) built in Part 2.
+     */
     public function index(Request $request): Response
     {
         $service = new ClassifiedsService($this->app->db, $this->storageDir());
-
-        $categories = array_map(
+        $categoriesWithListings = array_map(
             fn (array $c): array => $c + ['listings' => $service->listListings((int) $c['id'])],
             $service->listCategories()
+        );
+
+        $allListings = array_merge(...array_map(static fn (array $c): array => $c['listings'], $categoriesWithListings));
+        $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($allListings, 'user_id'));
+
+        $toCard = static function (array $l) use ($creators): ?array {
+            $creator = $creators[(int) ($l['user_id'] ?? 0)] ?? null;
+            if ($creator === null) {
+                return null;
+            }
+
+            return [
+                'title' => $l['title'],
+                'url' => '/classifieds/listings/' . $l['id'],
+                'date' => $l['created_at'],
+                'timeAgo' => TimeAgo::format($l['created_at']),
+                'thumbnailUrl' => $l['thumbnail_filename'] !== null ? '/classifieds/listings/' . $l['id'] . '/thumbnail' : null,
+                'statusLabel' => $l['status'] === 'sold' ? 'Sold' : null,
+                'priceLabel' => $l['price'] !== null ? '$' . number_format((float) $l['price'], 2) : 'Contact for price',
+                'location' => $l['location'] ?? null,
+                'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+            ];
+        };
+
+        $categories = array_map(
+            static fn (array $c): array => $c + ['cards' => array_values(array_filter(array_map($toCard, $c['listings'])))],
+            $categoriesWithListings
         );
 
         $content = $this->app->templates->render('classifieds', 'index', [
@@ -77,6 +113,7 @@ final class ClassifiedsController
         }
 
         $price = trim((string) $request->input('price', ''));
+        $location = trim((string) $request->input('location', ''));
         $user = $this->app->auth->user();
 
         $listingId = $service->createListing(
@@ -85,7 +122,8 @@ final class ClassifiedsController
             $title,
             (string) $request->input('description', ''),
             $price !== '' ? $price : null,
-            $validatedPhoto
+            $validatedPhoto,
+            $location !== '' ? $location : null
         );
 
         return Response::redirect('/classifieds/listings/' . $listingId);

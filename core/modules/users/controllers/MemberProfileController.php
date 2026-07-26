@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Stratum\Modules\Users;
 
 use Stratum\Core\App;
+use Stratum\Core\ContributionAggregator;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 
@@ -16,6 +17,16 @@ use Stratum\Core\Response;
  */
 final class MemberProfileController
 {
+    /**
+     * The Wall's tab bar — 'blog' has no ContributionAggregator section
+     * yet (Blogs is Part 3, not built), kept here anyway so the tab
+     * already renders and simply shows nothing until that module exists,
+     * rather than needing this list edited twice.
+     *
+     * @var string[]
+     */
+    private const VALID_TAB_TYPES = ['video', 'classifieds', 'downloads', 'articles', 'links', 'gallery', 'blog'];
+
     public function __construct(private readonly App $app)
     {
     }
@@ -33,6 +44,9 @@ final class MemberProfileController
         $currentUser = $this->app->auth->user();
         $viewerId = $currentUser !== null ? (int) $currentUser['id'] : null;
 
+        $requestedType = (string) $request->query('type', 'all');
+        $activeType = in_array($requestedType, self::VALID_TAB_TYPES, true) ? $requestedType : 'all';
+
         $content = $this->app->templates->render('users', 'member-profile', [
             'member' => $member,
             'rankName' => $authors->rankName($member['rank_id'] !== null ? (int) $member['rank_id'] : null),
@@ -44,6 +58,11 @@ final class MemberProfileController
             'relationship' => $viewerId !== null ? $friends->relationshipStatus($viewerId, (int) $member['id']) : 'none',
             'isFollowing' => $viewerId !== null && $follows->isFollowing($viewerId, (int) $member['id']),
             'csrfToken' => $this->app->session->csrfToken(),
+            // publishedOnly: true — this is the public wall, a draft article
+            // pending admin review must never show here even though the
+            // member's own /profile shows it to them.
+            'contributions' => (new ContributionAggregator($this->app->db, $this->app->modules))->forUser((int) $member['id'], publishedOnly: true),
+            'activeType' => $activeType,
         ]);
 
         return Response::html($this->app->renderPage($content, $request));

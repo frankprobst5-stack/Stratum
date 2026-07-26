@@ -7,10 +7,16 @@ namespace Stratum\Modules\Users;
 use Stratum\Core\AccountExportService;
 use Stratum\Core\ApiTokenService;
 use Stratum\Core\App;
+use Stratum\Core\ContributionAggregator;
 use Stratum\Core\FileUploadValidator;
 use Stratum\Core\ImageThumbnailer;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
+use Stratum\Modules\Articles\ArticleService;
+use Stratum\Modules\Classifieds\ClassifiedsService;
+use Stratum\Modules\Downloads\DownloadService;
+use Stratum\Modules\Links\LinkService;
+use Stratum\Modules\Video\VideoService;
 
 final class ProfileController
 {
@@ -35,7 +41,9 @@ final class ProfileController
         }
 
         $user = $this->app->auth->user();
+        $userId = (int) $user['id'];
         $authService = new AuthService($this->app->db);
+        $modules = $this->app->modules;
 
         // One-time reveal: a freshly-created token's raw value is flashed
         // into the session by createToken() below, read here, then
@@ -44,15 +52,43 @@ final class ProfileController
         $newToken = $this->app->session->get('flash_new_api_token');
         $this->app->session->remove('flash_new_api_token');
 
+        // Each quick-add section is null (and skipped entirely by the
+        // template) when its module is disabled or, for articles, the
+        // user lacks the capability — same "isEnabled gate, not a
+        // `requires` edge" posture ArticleController::show() already
+        // uses for its own optional cross-module sections.
+        $quickAdd = [
+            'video' => $modules->isEnabled('video')
+                ? ['categories' => (new VideoService($this->app->db, $this->app->rootDir . '/storage/uploads/video'))->listCategories()]
+                : null,
+            'classifieds' => $modules->isEnabled('classifieds')
+                ? ['categories' => (new ClassifiedsService($this->app->db, $this->app->rootDir . '/storage/uploads/classifieds'))->listCategories()]
+                : null,
+            'downloads' => $modules->isEnabled('downloads')
+                ? ['categories' => (new DownloadService($this->app->db, $this->app->rootDir . '/storage/uploads/downloads'))->listCategories()]
+                : null,
+            'links' => $modules->isEnabled('links')
+                ? ['categories' => (new LinkService($this->app->db))->listCategories()]
+                : null,
+            'gallery' => $modules->isEnabled('gallery') ? [] : null,
+            'articles' => $modules->isEnabled('articles') && $this->app->auth->can('articles.create')
+                ? ['categories' => (new ArticleService($this->app->db))->listCategories()]
+                : null,
+            'blog' => $modules->isEnabled('blog') && $this->app->auth->can('blogs.create') ? [] : null,
+        ];
+
         $content = $this->app->templates->render('users', 'profile', [
             'user' => $user,
             'rankName' => $authService->rankName($user['rank_id'] !== null ? (int) $user['rank_id'] : null),
+            'badges' => (new BadgeService($this->app->db))->listForUser($userId),
             'csrfToken' => $this->app->session->csrfToken(),
             'saved' => $request->query('saved') === '1',
             'deleteError' => $request->query('delete_error'),
             'avatarError' => $request->query('avatar_error') === '1',
-            'apiTokens' => (new ApiTokenService($this->app->db))->listForUser((int) $user['id']),
+            'apiTokens' => (new ApiTokenService($this->app->db))->listForUser($userId),
             'newToken' => $newToken,
+            'quickAdd' => $quickAdd,
+            'contributions' => (new ContributionAggregator($this->app->db, $modules))->forUser($userId),
         ]);
 
         return Response::html($this->app->renderPage($content, $request));

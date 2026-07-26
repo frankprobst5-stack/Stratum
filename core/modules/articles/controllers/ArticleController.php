@@ -9,6 +9,7 @@ use Stratum\Core\BBCodeParser;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 use Stratum\Core\SeoService;
+use Stratum\Core\TimeAgo;
 use Stratum\Modules\Bookmarks\BookmarkService;
 use Stratum\Modules\Comments\CommentService;
 use Stratum\Modules\Ratings\RatingService;
@@ -21,19 +22,99 @@ final class ArticleController
     {
     }
 
+    /** Contribution Cards Part 3, "Rule A" — see VideoController::index()'s docblock (video module) for the full reasoning; same shape here. listLatestPerContributor() is already published-only, unlike listPublished() this replaces there's no separate visibility filter needed. */
     public function index(Request $request): Response
     {
         $service = new ArticleService($this->app->db);
+        $rows = $service->listLatestPerContributor();
+
         $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($rows, 'author_id'));
 
-        $articles = array_map(
-            fn (array $article): array => $article + ['authorName' => $this->authorName($authors, $article)],
-            $service->listPublished()
-        );
+        $cards = array_values(array_filter(array_map(
+            static function (array $a) use ($creators): ?array {
+                $creator = $creators[(int) $a['author_id']] ?? null;
+                if ($creator === null) {
+                    return null;
+                }
 
-        $content = $this->app->templates->render('articles', 'index', ['articles' => $articles]);
+                return [
+                    'title' => $a['title'],
+                    'url' => '/members/' . $creator['username'] . '?type=articles',
+                    'date' => $a['created_at'],
+                    'timeAgo' => TimeAgo::format($a['created_at']),
+                    'thumbnailUrl' => $a['featured_image_url'] ?? null,
+                    'statusLabel' => null,
+                    'excerpt' => $a['excerpt'] ?? null,
+                    'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+                ];
+            },
+            $rows
+        )));
+
+        $content = $this->app->templates->render('articles', 'index', ['cards' => $cards]);
 
         return Response::html($this->app->renderPage($content, $request));
+    }
+
+    public function showCreate(Request $request): Response
+    {
+        if (($guard = $this->requireCapability('articles.create')) !== null) {
+            return $guard;
+        }
+
+        $service = new ArticleService($this->app->db);
+
+        $content = $this->app->templates->render('articles', 'create', [
+            'categories' => $service->listCategories(),
+            'csrfToken' => $this->app->session->csrfToken(),
+        ]);
+
+        return Response::html($this->app->renderPage($content, $request));
+    }
+
+    /**
+     * Member-submitted articles always save as a draft, regardless of
+     * anything the request claims — the moderation guard agreed for this
+     * new public surface (every other member-facing create flow in this
+     * app publishes immediately; this is the one case where the content
+     * type itself, articles, is otherwise admin-only to create at all).
+     * An admin reviews and publishes from the existing /admin/articles
+     * panel exactly like any admin-authored draft.
+     */
+    public function create(Request $request): Response
+    {
+        if (($guard = $this->requireCapability('articles.create')) !== null) {
+            return $guard;
+        }
+
+        if (!$this->app->session->verifyCsrf($request->input('_csrf'))) {
+            return Response::html('Invalid request.', 400);
+        }
+
+        $service = new ArticleService($this->app->db, $this->imageStorageDir());
+        $user = $this->app->auth->user();
+
+        $featuredImageUrl = null;
+        $fileEntry = $request->file('featured_image');
+        if ($fileEntry !== null) {
+            $validated = $service->validateFeaturedImageUpload($fileEntry);
+            if ($validated !== null) {
+                $featuredImageUrl = $service->storeFeaturedImage($validated);
+            }
+        }
+
+        $service->create([
+            'author_id' => $user['id'],
+            'category_id' => (int) $request->input('category_id', '0') ?: null,
+            'title' => (string) $request->input('title', ''),
+            'excerpt' => (string) $request->input('excerpt', ''),
+            'featured_image_url' => $featuredImageUrl ?? '',
+            'body' => (string) $request->input('body', ''),
+            'publish_action' => 'draft',
+        ]);
+
+        return Response::redirect('/profile?saved=1');
     }
 
     public function show(Request $request): Response
@@ -210,5 +291,23 @@ final class ArticleController
         $user = $authors->findById($userId);
 
         return $user['username'] ?? 'Unknown';
+    }
+
+    private function imageStorageDir(): string
+    {
+        return $this->app->rootDir . '/storage/uploads/articles';
+    }
+
+    private function requireCapability(string $capability): ?Response
+    {
+        if (!$this->app->auth->check()) {
+            return Response::redirect('/login');
+        }
+
+        if (!$this->app->auth->can($capability)) {
+            return Response::forbidden();
+        }
+
+        return null;
     }
 }

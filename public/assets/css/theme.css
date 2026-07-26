@@ -112,20 +112,6 @@ body {
  * forcing a shrunk masthead height a wide banner can't fit into.
  */
 .site-banner-img { width: 100%; height: auto; display: block; }
-.site-topbar { background: #0d0f18; color: #fff; }
-.site-topbar-inner { padding: 0.6rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
-.topbar-brand { display: flex; align-items: center; gap: 0.5rem; color: #fff; text-decoration: none; font-weight: 700; flex-shrink: 0; white-space: nowrap; }
-.topbar-brand img { height: 1.6rem; width: auto; }
-.topbar-nav { flex: 1; min-width: 0; overflow: hidden; }
-.topbar-nav ul { list-style: none; display: flex; gap: 0.1rem; margin: 0; padding: 0; align-items: center; flex-wrap: nowrap; }
-.topbar-nav a, .topbar-nav button {
-    color: #b8bdcc; text-decoration: none; display: flex; align-items: center; gap: 0.3rem;
-    padding: 0.4rem 0.45rem; border-radius: 4px; font-size: 0.8rem; background: none; border: none;
-    border-bottom: 2px solid transparent; cursor: pointer; font-family: inherit; white-space: nowrap;
-}
-.topbar-nav a:hover, .topbar-nav button:hover { color: #fff; background: rgba(255,255,255,0.08); }
-.topbar-nav a.active { color: var(--strat-accent); border-bottom-color: var(--strat-accent); }
-.topbar-actions { display: flex; align-items: center; gap: 0.2rem; flex-shrink: 0; }
 .strat-header-icon {
     position: relative; color: #b8bdcc; text-decoration: none; padding: 0.45rem; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center; background: none; border: none;
@@ -166,10 +152,6 @@ body {
     transition: background var(--strat-transition-fast);
 }
 .strat-header-dropdown-panel a:hover, .strat-header-dropdown-panel form button:hover { background: var(--strat-dropdown-hover-bg); }
-.topbar-profile-avatar {
-    width: 2rem; height: 2rem; border-radius: 50%; background: var(--strat-accent); color: #fff; display: flex;
-    align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
-}
 /*
  * width: 95% + margin: 0 auto instead of a fixed max-width — scales
  * proportionally at every viewport size. min-width: 0 on every grid
@@ -293,7 +275,7 @@ footer { text-align: center; padding: 1.5rem; color: var(--strat-muted-text); fo
 .strat-pill[data-tone="danger"] { background: color-mix(in srgb, var(--strat-color-red) 15%, transparent); color: var(--strat-color-red); }
 .strat-pill[data-tone="warning"] { background: color-mix(in srgb, var(--strat-color-orange) 15%, transparent); color: var(--strat-color-orange); }
 
-/* Avatar circle — initials, same idea as .topbar-profile-avatar but a real reusable class instead of a one-off. */
+/* Avatar circle — initials fallback when a user has no avatar_url. */
 .strat-avatar {
     width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--strat-accent); color: #fff;
     display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
@@ -352,6 +334,37 @@ footer { text-align: center; padding: 1.5rem; color: var(--strat-muted-text); fo
 .strat-photo-tile-caption { padding: 0.5rem 0.6rem; font-size: 0.85rem; }
 .strat-photo-tile-caption strong { display: block; }
 
+/*
+ * Contribution Cards, Part 2, 2026-07-24 — per-type public card designs
+ * (video/article/classified) plus a universal creator footer, replacing
+ * the single generic .strat-list-row that Slice 1 used for every
+ * content type. Gallery reuses the existing .strat-photo-tile above
+ * unchanged; downloads/links keep .strat-list-row (the spec doesn't
+ * call out a distinct visual for those two).
+ */
+.strat-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
+.strat-media-card { display: block; border-radius: var(--strat-radius-sm); overflow: hidden; background: var(--strat-card-bg); border: 1px solid var(--strat-card-border); text-decoration: none; color: var(--strat-text); position: relative; }
+.strat-media-card-body { padding: 0.6rem 0.75rem; }
+.strat-media-card-title { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+.strat-media-card-excerpt { font-size: 0.85rem; color: var(--strat-muted-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Video card — 16:9 thumbnail, centered play glyph overlay (no icon asset, matches this app's emoji/glyph convention elsewhere). */
+.strat-video-card-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--strat-bg); overflow: hidden; }
+.strat-video-card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.strat-video-card-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.6); pointer-events: none; }
+
+/* Classified card — price badge pinned top-right over the thumbnail. */
+.strat-classified-card-thumb { position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--strat-bg); overflow: hidden; }
+.strat-classified-card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.strat-price-badge { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--strat-color-green); color: #fff; font-weight: 700; font-size: 0.85rem; padding: 0.2rem 0.55rem; border-radius: 999px; }
+
+/* Universal card footer — creator avatar + username + relative time, shared by every public contribution card. */
+.strat-card-footer { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-top: 1px solid var(--strat-card-border); font-size: 0.8rem; color: var(--strat-muted-text); }
+.strat-card-footer .strat-avatar { width: 1.5rem; height: 1.5rem; font-size: 0.65rem; }
+.strat-card-footer img.strat-card-footer-avatar { width: 1.5rem; height: 1.5rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.strat-card-footer-username { font-weight: 600; color: var(--strat-text); text-decoration: none; }
+.strat-card-footer-username:hover { text-decoration: underline; }
+
 /* Chat — room list reuses .strat-list; this is the message window itself. */
 .strat-chat-window { border: 1px solid var(--strat-card-border); border-radius: var(--strat-radius-sm); padding: 0.75rem; height: 22rem; overflow-y: auto; margin-bottom: 0.75rem; background: var(--strat-card-bg); display: flex; flex-direction: column; gap: 0.35rem; }
 .strat-chat-message { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.92rem; }
@@ -361,24 +374,13 @@ footer { text-align: center; padding: 1.5rem; color: var(--strat-muted-text); fo
 .strat-chat-message.is-action .strat-chat-message-author { font-weight: 600; font-style: normal; }
 
 @media (max-width: 620px) {
-    /* Labels stay visible — an icon alone doesn't self-explain what it links to. */
-    .site-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
     /*
-     * Real bug, found live 2026-07-19: .topbar-nav's own `overflow:
-     * hidden` + its <ul>'s `flex-wrap: nowrap` (both fine on desktop,
-     * where the row is wide enough) meant that once the nav dropped to
-     * its own full-width row here, the primary items + "More" trigger
-     * routinely didn't fit — the overflow got silently clipped, taking
-     * the "More" button (and its whole dropdown panel, including every
-     * "more"-placement nav item like Links) off-screen and unreachable.
-     * Confirmed via a real 375px-viewport check: the trigger's own
-     * bounding box was already past the right edge of the viewport.
-     * Letting the <ul> wrap instead of clip fixes it structurally,
-     * rather than just repositioning the dropdown panel of a trigger
-     * that was itself off-screen.
+     * The header's own equivalent responsive fix (.sc-topbar-nav
+     * wrapping instead of clipping on narrow screens) now lives in
+     * dashboard.css, ported forward from this file's old .topbar-nav/
+     * .site-topbar-inner rules when the header markup moved onto .sc-
+     * classes 2026-07-21 — see dashboard.css's own comment there.
      */
-    .topbar-nav { order: 3; flex-basis: 100%; overflow: visible; }
-    .topbar-nav ul { flex-wrap: wrap; }
     .strat-list-row { flex-wrap: wrap; }
     .strat-list-row-lastpost { text-align: left; min-width: 0; width: 100%; }
     .strat-post { flex-direction: column; }

@@ -57,6 +57,42 @@ final class LinkService
         );
     }
 
+    /** One user's own submitted links, newest first — backs the profile "My Contributions" cards. */
+    public function listRecentForUser(int $userId, int $limit = 10): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM ' . $this->db->table('links') . '
+             WHERE submitted_by = :submitted_by AND deleted_at IS NULL
+             ORDER BY created_at DESC LIMIT ' . max(1, $limit),
+            ['submitted_by' => $userId]
+        );
+    }
+
+    /**
+     * One card per contributing user, their most recently submitted
+     * link only — backs the public /links aggregator page (Contribution
+     * Cards Part 3). submitted_by IS NOT NULL excludes links submitted
+     * without a logged-in submitter (nullable column) — nothing
+     * meaningful to group an anonymous submission's card under.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listLatestPerContributor(int $limit = 20): array
+    {
+        $table = $this->db->table('links');
+
+        return $this->db->fetchAll(
+            "SELECT * FROM (
+                SELECT l.*, ROW_NUMBER() OVER (PARTITION BY submitted_by ORDER BY created_at DESC) AS rn
+                FROM {$table} l
+                WHERE deleted_at IS NULL AND submitted_by IS NOT NULL
+             ) ranked
+             WHERE rn = 1
+             ORDER BY created_at DESC
+             LIMIT " . max(1, $limit)
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findLink(int $id): ?array
     {

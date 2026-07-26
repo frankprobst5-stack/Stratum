@@ -178,6 +178,58 @@ final class DownloadService
         );
     }
 
+    /**
+     * Files this user originally created, newest first — backs the profile
+     * "My Contributions" cards. There's no owner column on downloads_files
+     * itself, only on downloads_versions (each file's v1 row records who
+     * uploaded it) — joined here rather than to *any* version, since a
+     * later version can be added by someone else (addVersion() isn't
+     * restricted to the original uploader) and "my downloads" should mean
+     * "files I created," not "files I've ever touched."
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listRecentForUser(int $userId, int $limit = 10): array
+    {
+        $files = $this->db->table('downloads_files');
+        $versions = $this->db->table('downloads_versions');
+
+        return $this->db->fetchAll(
+            "SELECT f.* FROM {$files} f
+             INNER JOIN {$versions} v ON v.file_id = f.id AND v.version_number = 1
+             WHERE v.uploader_id = :uploader_id AND f.deleted_at IS NULL
+             ORDER BY f.created_at DESC LIMIT " . max(1, $limit),
+            ['uploader_id' => $userId]
+        );
+    }
+
+    /**
+     * One card per contributing user, their most recently created file
+     * only — backs the public /downloads aggregator page (Contribution
+     * Cards Part 3). Same v1-version-uploader join listRecentForUser()
+     * above uses, wrapped in a window function (MySQL 8) partitioned by
+     * that uploader.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listLatestPerContributor(int $limit = 20): array
+    {
+        $files = $this->db->table('downloads_files');
+        $versions = $this->db->table('downloads_versions');
+
+        return $this->db->fetchAll(
+            "SELECT * FROM (
+                SELECT f.*, v.uploader_id AS owner_id, ROW_NUMBER() OVER (PARTITION BY v.uploader_id ORDER BY f.created_at DESC) AS rn
+                FROM {$files} f
+                INNER JOIN {$versions} v ON v.file_id = f.id AND v.version_number = 1
+                WHERE f.deleted_at IS NULL AND v.uploader_id IS NOT NULL
+             ) ranked
+             WHERE rn = 1
+             ORDER BY created_at DESC
+             LIMIT " . max(1, $limit)
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function findFile(int $id): ?array
     {

@@ -1,0 +1,13 @@
+{
+  "id": "blog",
+  "name": "Blogs",
+  "version": "1.0.0",
+  "core": false,
+  "requires": ["users"],
+  "provides_capabilities": ["blogs.create"],
+  "nav": [
+    { "label": "Blogs", "route": "/blogs" }
+  ],
+  "admin_nav": [],
+  "blocks": []
+}

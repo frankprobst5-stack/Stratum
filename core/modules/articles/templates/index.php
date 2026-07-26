@@ -1,22 +1,20 @@
 <?php
 /**
- * @var array<int, array<string, mixed>> $articles each with 'authorName'
+ * One card per contributing author (their latest published article),
+ * not a flat article list — Contribution Cards Part 3, "Rule A". Each
+ * card links to the author's Wall, not the article's own page.
+ *
+ * @var array<int, array{title: string, url: string, timeAgo: string, thumbnailUrl: ?string, excerpt: ?string, creator: array{username: string, avatarUrl: ?string}}> $cards
  */
 ?>
 <h1>Articles</h1>
 
-<?php if ($articles === []): ?>
+<?php if ($cards === []): ?>
     <p>No articles yet.</p>
+<?php else: ?>
+    <div class="strat-card-grid">
+        <?php foreach ($cards as $item): ?>
+            <?php include sharedPartial('article-card.php'); ?>
+        <?php endforeach; ?>
+    </div>
 <?php endif; ?>
-
-<?php foreach ($articles as $article): ?>
-    <article style="margin-bottom:1.5rem; padding-bottom:1.5rem; border-bottom:1px solid #eee;">
-        <h2><a href="<?= e(route('/articles/' . $article['slug'])) ?>"><?= e($article['title']) ?></a></h2>
-        <p style="color:#666; font-size:0.9rem;">
-            by <?= e($article['authorName']) ?> &middot; <?= e($article['published_at']) ?>
-        </p>
-        <?php if (!empty($article['excerpt'])): ?>
-            <p><?= e($article['excerpt']) ?></p>
-        <?php endif; ?>
-    </article>
-<?php endforeach; ?>

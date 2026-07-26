@@ -1,6 +1,10 @@
 <?php
 /**
- * @var array<int, array<string, mixed>> $categories each with 'videos'
+ * One card per contributing user (their latest upload), not a flat
+ * per-category list — Contribution Cards Part 3, "Rule A". Each card
+ * links to the contributor's Wall, not the video's own show page.
+ *
+ * @var array<int, array{title: string, url: string, timeAgo: string, thumbnailUrl: ?string, creator: array{username: string, avatarUrl: ?string}}> $cards
  * @var bool $canUpload
  */
 ?>
@@ -11,25 +15,12 @@
     <a href="<?= e(route('/videos/playlists')) ?>">Playlists</a>
 </p>
 
-<?php foreach ($categories as $category): ?>
-    <h2><?= e($category['name']) ?></h2>
-    <ul>
-        <?php foreach ($category['videos'] as $video): ?>
-            <li>
-                <?php if ($video['source_type'] === 'youtube'): ?>
-                    <a href="<?= e(route('/videos/' . $video['id'])) ?>">
-                        <img src="<?= e('https://img.youtube.com/vi/' . $video['external_id'] . '/hqdefault.jpg') ?>" alt="" width="120">
-                    </a>
-                <?php endif; ?>
-                <a href="<?= e(route('/videos/' . $video['id'])) ?>"><?= e($video['title']) ?></a>
-                <small style="color:#888;">(<?= (int) $video['view_count'] ?> views)</small>
-            </li>
+<?php if ($cards !== []): ?>
+    <div class="strat-card-grid">
+        <?php foreach ($cards as $item): ?>
+            <?php include sharedPartial('video-card.php'); ?>
         <?php endforeach; ?>
-        <?php if ($category['videos'] === []): ?>
-            <li style="color:#888;">No videos yet.</li>
-        <?php endif; ?>
-    </ul>
-<?php endforeach; ?>
-<?php if ($categories === []): ?>
-    <p style="color:#888;">No categories yet.</p>
+    </div>
+<?php else: ?>
+    <p style="color:var(--strat-muted-text);">No videos yet.</p>
 <?php endif; ?>

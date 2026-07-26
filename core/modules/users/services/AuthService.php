@@ -38,6 +38,37 @@ final class AuthService implements AuthServiceInterface
         );
     }
 
+    /**
+     * Batch lookup — avoids an N+1 when rendering a page of cards that
+     * each need their own creator's username/avatar (the public
+     * Contribution Cards aggregator pages), same `bindIdList()` shape
+     * ForumService already established for the same "batch of ids"
+     * problem.
+     *
+     * @param array<int, int> $ids
+     * @return array<int, array<string, mixed>> keyed by user id
+     */
+    public function findByIds(array $ids): array
+    {
+        [$placeholders, $params] = $this->bindIdList($ids);
+        if ($placeholders === '') {
+            return [];
+        }
+
+        $rows = $this->db->fetchAll(
+            'SELECT * FROM ' . $this->db->table('users') . "
+             WHERE id IN ({$placeholders}) AND deleted_at IS NULL",
+            $params
+        );
+
+        $byId = [];
+        foreach ($rows as $row) {
+            $byId[(int) $row['id']] = $row;
+        }
+
+        return $byId;
+    }
+
     /** @return array<string, mixed>|null */
     public function findByUsername(string $username): ?array
     {
@@ -248,5 +279,18 @@ final class AuthService implements AuthServiceInterface
             'SELECT id, username, email, deleted_at FROM ' . $this->db->table('users') . '
              WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
         );
+    }
+
+    /** @param array<int, int> $ids @return array{0: string, 1: array<string, int>} */
+    private function bindIdList(array $ids): array
+    {
+        $placeholders = [];
+        $params = [];
+        foreach (array_values(array_unique($ids)) as $i => $id) {
+            $placeholders[] = ':id' . $i;
+            $params['id' . $i] = $id;
+        }
+
+        return [implode(', ', $placeholders), $params];
     }
 }

@@ -8,6 +8,7 @@ use Stratum\Core\App;
 use Stratum\Core\Request;
 use Stratum\Core\Response;
 use Stratum\Core\SeoService;
+use Stratum\Core\TimeAgo;
 use Stratum\Modules\Ratings\RatingService;
 use Stratum\Modules\Users\AuthService;
 
@@ -17,17 +18,37 @@ final class DownloadsController
     {
     }
 
+    /** Contribution Cards Part 3, "Rule A" — see VideoController::index()'s docblock for the full reasoning; same shape here. */
     public function index(Request $request): Response
     {
         $service = new DownloadService($this->app->db, $this->storageDir());
+        $rows = $service->listLatestPerContributor();
 
-        $categories = array_map(
-            fn (array $c): array => $c + ['files' => $service->listFiles((int) $c['id'])],
-            $service->listCategories()
-        );
+        $authors = new AuthService($this->app->db);
+        $creators = $authors->findByIds(array_column($rows, 'owner_id'));
+
+        $cards = array_values(array_filter(array_map(
+            static function (array $f) use ($creators): ?array {
+                $creator = $creators[(int) $f['owner_id']] ?? null;
+                if ($creator === null) {
+                    return null;
+                }
+
+                return [
+                    'title' => $f['title'],
+                    'url' => '/members/' . $creator['username'] . '?type=downloads',
+                    'date' => $f['created_at'],
+                    'timeAgo' => TimeAgo::format($f['created_at']),
+                    'thumbnailUrl' => $f['preview_image_url'] ?? null,
+                    'statusLabel' => null,
+                    'creator' => ['username' => $creator['username'], 'avatarUrl' => $creator['avatar_url'] ?? null],
+                ];
+            },
+            $rows
+        )));
 
         $content = $this->app->templates->render('downloads', 'index', [
-            'categories' => $categories,
+            'cards' => $cards,
             'canUpload' => $this->app->auth->can('downloads.upload'),
         ]);
 
