@@ -143,6 +143,16 @@ final class ChatController
         $chat = new ChatService($this->app->db);
         $roomId = (int) $request->param('id', '0');
         $afterId = (int) $request->query('after', '0');
+        $user = $this->app->auth->user();
+
+        // Same membership check postMessage() already applies — this GET
+        // endpoint was found during a security pass to be missing it,
+        // letting any logged-in member read a private room's live message
+        // stream just by knowing/guessing its id, bypassing the private-
+        // room gate room() itself correctly enforces.
+        if (!$chat->isMember($roomId, (int) $user['id'])) {
+            return Response::json(['error' => 'not_a_member'], 403);
+        }
 
         $messages = $chat->messagesAfter($roomId, $afterId);
         $html = '';

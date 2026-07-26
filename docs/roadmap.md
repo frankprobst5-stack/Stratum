@@ -7446,7 +7446,10 @@ the backup manager actually restores, a web-layer regression safety net
 ahead of the coming template rewrite, a deeper security pass across the
 non-API modules, and password reset/email. This entry covers the first
 two, done first since they're both prerequisites for doing the rewrite
-safely rather than blind.
+safely rather than blind. Password reset shipped 2026-07-23 (see that
+entry below); the non-API security pass shipped 2026-07-25 (see "Non-API
+Security Pass" near the end of this document) — all four items are now
+closed out.
 
 **Backup restore, verified end-to-end** — the Backup Manager (shipped
 2026-07-17) had only ever been restore-tested once, at ship time. Redone
@@ -8936,13 +8939,29 @@ marketplace carve-out (3b), and Blogs (3c). Combined with Part 1/2's
 profile-page half, the full Contribution Cards feature from the user's
 original spec is built end-to-end.
 
-### Design note: alternate dark palette under consideration (not applied, 2026-07-24)
+### Design note: alternate dark palette — Option 1 applied ✅ (2026-07-25)
 
 A colleague of the user's suggested three darker, less-slate-tinted
 gray palette options as a possible refinement over the current
 dark-by-design palette (`docs/roadmap.md`'s "Default Palette Overhaul:
-Dark-by-Design" entry). Logged here for future consideration —
-**none of these have been applied**:
+Dark-by-Design" entry). **Option 1, "Modern Charcoal," was applied
+2026-07-25** — `--strat-bg`/`--sc-bg-page`, `--strat-card-bg`/
+`--sc-bg-card`, `--strat-card-border`/`--sc-header-bg`/
+`--sc-border-color`, and the surface/dropdown tones in both
+`theme.css` and `dashboard.css` were updated to the new neutral-gray
+values, plus a follow-up live-feedback pass: cards lightened further
+(`#1e1f22` → `#2c2e33`) and the card-header divider switched from gold
+to the site's own accent blue (`#2f6fed`) to match the header banner
+art — which in turn required fixing card titles/CTAs, previously
+near-black (`#2b2d31`) and tuned for the old, much lighter card
+background; against the new darker/lighter-adjusted card they'd have
+been unreadable, so they moved to near-white. Verified live on both
+admin and public pages via `preview_inspect` (exact computed
+`background-color`/`border-color` values checked, not just visual
+inspection), full test suite green throughout. Committed as "Apply
+Modern Charcoal color palette."
+
+Options 2 and 3 remain logged below for reference, **not applied**:
 
 - **Option 1, "Modern Charcoal"** (recommended by the colleague) — body
   `#121214`, content panels `#1E1F22`, borders `#2B2D31`. A neutral
@@ -8963,6 +8982,142 @@ If adopted later, this would replace CSS variable values in
 `--strat-card-bg`, `--sc-bg-surface`, etc.) rather than touching
 individual templates — the whole point of the CSS-variable system
 built during the CSS Integration slices.
+
+### Non-API Security Pass ✅ (SHIPPED 2026-07-25)
+
+The fourth and final item from Pre-Launch Hardening's original plan
+(2026-07-21) — the REST API got its own dedicated audit back in Stage
+10 (fixed a CSRF-via-session-fallback vuln), but the web-layer
+controllers (every `core/modules/*/controllers/*Controller.php` and
+`core/admin/controllers/*.php`, ~75 files, plus the two addon
+controllers) never had an equivalent pass. Done now, before treating
+v1.0.0 as anything more than a tagged snapshot.
+
+**Method**: rather than reading 75 files one at a time, built a route
+map first — every `router->post/put/delete/patch(...)` registration
+across all non-API `routes.php` files (210 routes), each resolved from
+its `[$var, 'method']` target back to a real class + method via the
+`new ClassName(...)` assignment earlier in the same file. Six checks
+run against that map:
+
+1. **CSRF** — does every routed method (or a private helper it calls,
+   followed recursively) call `verifyCsrf()`? First pass found 28
+   "missing" — all 28 turned out to be false positives from a shared
+   `moderateTopic()`/`closeReport()`/`requireAuth()`/`guardManage()`-
+   style helper carrying the actual check, invisible to a script that
+   only looked at the routed method's own body. Fixed the script to
+   follow one level of `$this->` calls; **0 real findings** remained.
+2. **Authorization/capability** — same shape of check, for `guard()`/
+   `requireCapability()`/`auth->can()`/`auth->check()`. All 116 routes
+   on `AdminController`-derived classes resolved to `guard()` with a
+   specific capability — **100% coverage, 0 findings**. The "no auth
+   at all" bucket was exactly the 5 routes that must be public by
+   definition (login, register, logout, forgot-password, reset-
+   password). The "login-only, no capability" bucket (38 routes) was
+   manually reviewed one by one — every one is a legitimately
+   self-scoped or explicitly-open member action (your own notifications,
+   your own API tokens, liking a post, voting a poll, DMing another
+   member), matching this codebase's existing documented pattern
+   ("Any logged-in user can vote — no capability, same as post likes").
+3. **IDOR / ownership** — checked every "edit/delete/mark your own
+   resource by id" path (notifications, API tokens, DM conversations,
+   classifieds listings, org_spaces content, commerce downloads,
+   article drafts) for a real ownership/membership check in the query
+   or guard, not just a generic login check. Found **one real bug**
+   (below). Everything else — including two layers of defense-in-depth
+   already present in `org_spaces` (membership *and* a same-org check
+   on every fetched resource) and `ClassifiedsController::
+   mutateOwnListing()` (owner OR `classifieds.manage`) — held up.
+4. **SQL injection** — grepped for string interpolation near every
+   `fetchOne`/`fetchAll`/`execute`/`insert`/`update` call site. Every
+   hit was either a `$db->table()`-sourced identifier (fixed, internal,
+   never user input) or a value already forced numeric by arithmetic
+   (`max(0, $page - 1) * PER_PAGE`) or a fixed ternary literal
+   (`$direction < 0 ? '<' : '>'` for move-up/move-down sort direction).
+   **0 findings** — every value-position query uses named placeholders
+   throughout, no exceptions found.
+5. **File upload validation** — all 12 `$request->file(...)` call
+   sites (avatar, banner, articles/downloads featured images, video,
+   downloads, classifieds photos, org files, theme/addon/update
+   packages) validate before touching disk, several under a
+   differently-named service method (`validateUpload()`,
+   `validateFeaturedImageUpload()`) that a first literal-string grep
+   for `validate(` missed. `FileUploadValidator` itself sniffs real
+   file content via `finfo_file()` — never trusts the client's
+   declared MIME type or filename extension — and maps detected MIME
+   straight to a server-chosen extension, so a renamed/spoofed upload
+   can't land with a dangerous extension. The two zip-package
+   installers (`ThemePackageInstaller`, `AddonPackageInstaller`) share
+   `SafeZipExtractor`, which explicitly rejects `..`, absolute paths,
+   and null bytes in any zip entry name (zip-slip protection). Downloads
+   additionally runs every upload through `ClamAvScanner`. **0
+   findings.**
+6. **Output escaping (XSS)** — every `raw()` call in a template (14
+   total) is either BBCode-rendered content (`BBCodeParser::render()`
+   confirmed to `e()`-escape the *entire* input first, then substitute
+   only a fixed whitelist of tags — `<script>` becomes `&lt;script&gt;`
+   before any tag substitution runs, and the `[url=]` tag's scheme
+   check runs against the *decoded* value while outputting the
+   still-escaped original, blocking entity-obfuscated `javascript:`
+   attempts) or genuinely admin-only trusted HTML (the `pages` module
+   — create/edit is 100% under `PagesAdminController`, no public write
+   path exists — and the `custom_blocks` HTML escape-hatch block,
+   gated by `blocks.manage`, both explicitly documented as
+   admin-trust-level by design, same posture as an addon/theme
+   upload). A follow-up sweep for any template variable echoed with no
+   escaping function at all (26 hits) confirmed every one is either a
+   purely numeric computed value (`round()`, `(int)`, `count()`,
+   `min(100, ...)`) or a pre-rendered trusted HTML fragment the app's
+   own template engine already built (`$content`, `$messagesHtml`,
+   `$cardHtml`). **0 findings.**
+
+**The one real bug found**: `ChatController::pollMessages()` — the
+AJAX GET endpoint a chat room's page polls for new messages
+(`GET /chat/rooms/{id}/messages`) — checked only `auth->check()`, not
+room membership. Every other chat action (`postMessage()`, `room()`
+itself) correctly gates private rooms via `isMember()`; this one GET
+route was missed. Since it's a `GET` route it never appeared in the
+POST/PUT/DELETE/PATCH route map the CSRF/authorization checks above
+were built from — found instead by specifically searching for other
+"AJAX poll" style GET endpoints once the pattern class (write path
+correctly gated, read/poll path silently not) was recognized from
+reading the surrounding controller. Net effect: any logged-in member,
+not just room members, could read a private room's live message
+stream by hitting the polling URL directly with a known or guessed
+room id — the room's own view page correctly 403's a non-member, but
+the polling endpoint bypassed that gate entirely.
+
+**Fix**: added the same `isMember()` check `postMessage()` already
+has. One method, four lines.
+
+**Live-verified as a real exploit, not just by reading code**: created
+a real private chat room via the admin panel, added `modtest_admin` as
+its only member, posted a real secret message into it, then — logged
+in as `modtest_member`, who was never added — confirmed `GET
+/chat/rooms/{id}` correctly 403's (the existing, unaffected gate) while
+`GET /chat/rooms/{id}/messages?after=0` **also now returns 403** and
+the secret message text does not appear anywhere in the response
+(before the fix, this returned `200` with the message rendered in the
+JSON `html` field — confirmed by temporarily reverting the fix and
+re-running the new regression test, which failed exactly as expected:
+"Failed asserting that 200 is identical to 403"). Re-logged in as the
+actual member and confirmed no regression — polling still returns
+`200` with the message visible. Test room/message/membership rows
+deleted afterward.
+
+**Tests**: `tests/Core/ChatPrivateRoomAccessTest.php` — 2 new tests,
+one proving a non-member is blocked, one proving an actual member
+still isn't. 134 → 136 total, 253 → 259 assertions.
+
+**Verification**: full `php -l` sweep across the entire repo (clean),
+full `composer test` (136 tests, 259 assertions, all green).
+
+**Not done / explicitly out of scope for this pass**: rate limiting on
+non-API endpoints beyond what already exists (login, password reset);
+a dependency/CVE audit of the PHP runtime itself; server/hosting-level
+hardening (that's a DreamHost-config concern, not an application-code
+one). Those weren't part of the "non-API modules" gap this pass was
+scoped to close.
 
 ---
 
