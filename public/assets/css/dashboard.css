@@ -24,17 +24,16 @@
     --sc-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
     /*
-     * Default palette, updated 2026-07-22 per direct user request —
-     * matches the same change made to theme.css's --strat-* tokens:
-     * page bg matches the ticker-bar/header-bar family of dark colors,
-     * card bg is a mid slate, card border matches the header bar itself
-     * via the shared --sc-header-bg source below (single variable, not
-     * two hardcoded values that could drift apart).
+     * "Modern Charcoal" palette, updated 2026-07-25 — matches the same
+     * change made to theme.css's --strat-* tokens: a neutral gray ramp,
+     * blue/slate tint removed entirely (card bg was #475569, a mid
+     * slate). --sc-border-color still keys off --sc-header-bg below —
+     * single variable, not two hardcoded values that could drift apart.
      */
-    --sc-header-bg: #0f172a;
-    --sc-bg-page: #12141c;
-    --sc-bg-card: #475569;
-    --sc-bg-surface: #334155;
+    --sc-header-bg: #2b2d31;
+    --sc-bg-page: #121214;
+    --sc-bg-card: #2c2e33;
+    --sc-bg-surface: #232427;
     --sc-text-primary: #f8fafc;
     --sc-text-secondary: #e2e8f0;
     --sc-text-muted: #94a3b8;
@@ -210,19 +209,20 @@
 }
 .sc-card-header {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-gold);
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--sc-primary);
 }
 /*
- * Title and CTA both dark near-black (2026-07-23, second pass) — the
- * gold divider above stays as the one accent color; title/CTA reuse
- * --sc-border-color (the same near-black already used for the card's
- * own trim) instead of a second darkened-blue tone, since the first
- * darkened-CTA attempt (color-mix() off the accent) was still reported
- * as hard to look at against the slate card.
+ * Divider switched from gold to the site's own accent blue (2026-07-25,
+ * "Modern Charcoal" pass) — matches the blue in the header banner
+ * artwork per direct user request. Title/CTA stay --sc-text-primary
+ * (near-white) rather than --sc-border-color's old near-black — that
+ * choice only worked against the previous palette's much lighter
+ * mid-slate card bg; against this palette's darker charcoal card it
+ * would be unreadable.
  */
-.sc-card-title { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 700; color: var(--sc-border-color); }
-.sc-card-cta { font-size: 0.8rem; font-weight: 600; color: var(--sc-border-color); text-decoration: none; flex-shrink: 0; }
-.sc-card-cta:hover { color: var(--sc-gold); }
+.sc-card-title { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 700; color: var(--sc-text-primary); }
+.sc-card-cta { font-size: 0.8rem; font-weight: 600; color: var(--sc-text-secondary); text-decoration: none; flex-shrink: 0; }
+.sc-card-cta:hover { color: var(--sc-primary); }
 
 /*
  * Front-page block card icon badge — same 8-color accent system

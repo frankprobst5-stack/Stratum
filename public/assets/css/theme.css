@@ -36,24 +36,20 @@ table { border-collapse: collapse; border-spacing: 0; }
 
 :root {
     /*
-     * Default (non-toggled) palette, updated 2026-07-22 per direct user
-     * request: page bg matches the ticker bar under the banner (#12141c,
-     * see TickerBlock::render()'s inline style, now sourced from
-     * --strat-bg instead of a separate hardcoded hex), card bg is a mid
-     * slate rather than white, card border matches the header/nav bar
-     * color. This is deliberately the *default* palette, not the
-     * existing opt-in dark-mode toggle below (`[data-theme="dark"]`) —
-     * that system still exists and now looks fairly similar to this
-     * default on purpose; revisit whether the toggle still earns its
-     * keep once this settles.
+     * "Modern Charcoal" palette, updated 2026-07-25 — a neutral gray
+     * ramp with the blue/slate tint removed entirely (previous palette's
+     * card bg/dropdown/surface tones all leaned slate-blue, e.g.
+     * --strat-card-bg was #475569). Card bg and border no longer key off
+     * the header bar's own color, they're just the next two steps up
+     * from the page background.
      */
-    --strat-bg: #12141c;
+    --strat-bg: #121214;
     --strat-text: #f1f5f9;
-    --strat-card-bg: #475569;
-    --strat-card-border: #0f172a;
-    --strat-columns-bg: #1a1d29;
-    --strat-dropdown-bg: #334155;
-    --strat-dropdown-hover-bg: #475569;
+    --strat-card-bg: #2c2e33;
+    --strat-card-border: #2b2d31;
+    --strat-columns-bg: #18191c;
+    --strat-dropdown-bg: #232427;
+    --strat-dropdown-hover-bg: #2b2d31;
     --strat-muted-text: #94a3b8;
     --strat-color-blue: var(--strat-accent, #2f6fed);
     --strat-color-green: #22c55e;

@@ -74,7 +74,7 @@ final class LatestContentBlock implements ConfigurableBlock
         foreach ($articles as $i => $article) {
             $bg = !empty($article['featured_image_url'])
                 ? 'background-image:url(\'' . e($article['featured_image_url']) . '\');background-size:cover;background-position:center;'
-                : 'background:#12141c;';
+                : 'background:var(--strat-bg);';
 
             $slides .= '<div class="strat-hero-slide" style="' . $bg . 'display:' . ($i === 0 ? 'block' : 'none') . ';padding:2.5rem 2rem;color:#fff;border-radius:8px;min-height:220px;">'
                 . '<h2 style="margin:0 0 0.5rem;"><a href="' . e(route('/articles/' . $article['slug'])) . '" style="color:inherit;text-decoration:none;">' . e($article['title']) . '</a></h2>'
