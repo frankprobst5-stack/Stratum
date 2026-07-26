@@ -47,6 +47,15 @@ final class AuthService implements AuthServiceInterface
         );
     }
 
+    /** @return array<string, mixed>|null */
+    public function findByEmail(string $email): ?array
+    {
+        return $this->db->fetchOne(
+            'SELECT * FROM ' . $this->db->table('users') . ' WHERE email = :email AND deleted_at IS NULL',
+            ['email' => $email]
+        );
+    }
+
     public function usernameOrEmailExists(string $username, string $email): bool
     {
         $row = $this->db->fetchOne(
@@ -153,6 +162,15 @@ final class AuthService implements AuthServiceInterface
         $this->db->execute(
             'UPDATE ' . $this->db->table('users') . ' SET avatar_url = :avatar_url, updated_at = :now WHERE id = :id',
             ['avatar_url' => $avatarUrl, 'now' => date('Y-m-d H:i:s'), 'id' => $userId]
+        );
+    }
+
+    /** Used by the password-reset flow after a token is validated — never called with a plaintext password, always an already-hashed one, matching createUserWithHash()'s split above. */
+    public function updatePasswordHash(int $userId, string $passwordHash): void
+    {
+        $this->db->execute(
+            'UPDATE ' . $this->db->table('users') . ' SET password_hash = :password_hash, updated_at = :now WHERE id = :id',
+            ['password_hash' => $passwordHash, 'now' => date('Y-m-d H:i:s'), 'id' => $userId]
         );
     }
 

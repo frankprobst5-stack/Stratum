@@ -17,6 +17,10 @@ $controller = new AuthController($app);
 $router->get('/login', [$controller, 'showLogin']);
 $router->post('/login', [$controller, 'login']);
 $router->post('/logout', [$controller, 'logout']);
+$router->get('/forgot-password', [$controller, 'showForgotPassword']);
+$router->post('/forgot-password', [$controller, 'sendResetLink']);
+$router->get('/reset-password', [$controller, 'showResetForm']);
+$router->post('/reset-password', [$controller, 'resetPassword']);
 
 $profile = new ProfileController($app);
 
