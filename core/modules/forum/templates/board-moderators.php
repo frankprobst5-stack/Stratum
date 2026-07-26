@@ -21,7 +21,7 @@ $base = '/admin/forum/boards/' . $board['id'] . '/moderators';
         </li>
     <?php endforeach; ?>
     <?php if ($moderators === []): ?>
-        <li style="color:#888;">No board-specific moderators yet — site-wide moderators still apply here.</li>
+        <li style="color:var(--strat-muted-text);">No board-specific moderators yet — site-wide moderators still apply here.</li>
     <?php endif; ?>
 </ul>
 

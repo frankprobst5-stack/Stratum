@@ -10,14 +10,14 @@
 <h2>Open reports (<?= count($open) ?>)</h2>
 
 <?php if ($open === []): ?>
-    <p style="color:#888;">No open reports. Nothing needs your attention.</p>
+    <p style="color:var(--sc-text-muted);">No open reports. Nothing needs your attention.</p>
 <?php endif; ?>
 
 <?php foreach ($open as $report): ?>
-    <div style="margin-bottom:1rem; padding:0.75rem; background:#f4f5f7; border-radius:6px;">
+    <div style="margin-bottom:1rem; padding:0.75rem; background:var(--sc-bg-surface); border-radius:6px;">
         <div>
             <a href="<?= e($report['content_url']) ?>"><strong><?= e($report['content_title']) ?></strong></a>
-            <span style="color:#888; font-size:0.85rem;"> &middot; reported by <?= e($report['reporterName'] ?? 'Unknown') ?> &middot; <?= e($report['created_at']) ?></span>
+            <span style="color:var(--sc-text-muted); font-size:0.85rem;"> &middot; reported by <?= e($report['reporterName'] ?? 'Unknown') ?> &middot; <?= e($report['created_at']) ?></span>
         </div>
         <p style="margin:0.5rem 0; white-space:pre-wrap;"><?= e($report['reason']) ?></p>
         <form method="post" action="<?= e(route('/admin/moderation/reports/' . $report['id'] . '/resolve')) ?>" style="display:inline;">
@@ -35,7 +35,7 @@
 <h2>Recently closed</h2>
 
 <?php if ($closed === []): ?>
-    <p style="color:#888;">No closed reports yet.</p>
+    <p style="color:var(--sc-text-muted);">No closed reports yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>

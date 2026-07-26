@@ -46,7 +46,7 @@
     </p>
 
     <h2>Header Banner</h2>
-    <p style="color:#666;">
+    <p style="color:var(--sc-text-muted);">
         Shown at the top of every public page. Replace it with your own
         club's art any time — JPEG, PNG, or WebP, up to 5MB. Revert to
         bring back the default Stratum banner.
@@ -75,7 +75,7 @@
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
     <h2>Colors &amp; Typography</h2>
-    <p style="color:#666;">
+    <p style="color:var(--sc-text-muted);">
         Applies to the public site's own chrome (header, nav, primary
         buttons, body text) — not the admin panel, which keeps its own
         consistent look regardless of theme.
@@ -93,7 +93,7 @@
         </select>
     </p>
     <h2>Language</h2>
-    <p style="color:#666;">
+    <p style="color:var(--sc-text-muted);">
         Applies site-wide, to every visitor and the admin panel alike —
         there's no per-member language preference. Only pages that have
         actually been translated change; anything untranslated falls
@@ -109,7 +109,7 @@
     </p>
 
     <h2>Maintenance mode</h2>
-    <p style="color:#666;">
+    <p style="color:var(--sc-text-muted);">
         While on, every visitor except signed-in staff sees a simple
         "down for maintenance" page instead of the site. You can still
         log in and use the admin panel as normal.

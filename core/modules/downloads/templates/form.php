@@ -27,12 +27,12 @@
     <p>
         <label for="file">File</label><br>
         <input type="file" id="file" name="file" required>
-        <br><small style="color:#666;">Max 10MB. Allowed types: images, PDF, plain text, zip.</small>
+        <br><small style="color:var(--strat-muted-text);">Max 10MB. Allowed types: images, PDF, plain text, zip.</small>
     </p>
     <p>
         <label for="preview_image">Preview image (optional)</label><br>
         <input type="file" id="preview_image" name="preview_image" accept="image/jpeg,image/png,image/gif,image/webp">
-        <br><small style="color:#666;">Shown as a thumbnail in the downloads list — distinct from the file itself above.</small>
+        <br><small style="color:var(--strat-muted-text);">Shown as a thumbnail in the downloads list — distinct from the file itself above.</small>
     </p>
     <button type="submit">Upload</button>
 </form>

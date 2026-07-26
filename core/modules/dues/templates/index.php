@@ -14,6 +14,6 @@
         </li>
     <?php endforeach; ?>
     <?php if ($plans === []): ?>
-        <li style="color:#888;">No dues plans yet.</li>
+        <li style="color:var(--strat-muted-text);">No dues plans yet.</li>
     <?php endif; ?>
 </ul>

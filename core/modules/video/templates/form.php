@@ -28,11 +28,11 @@
         <label for="url">YouTube or Vimeo URL</label><br>
         <input type="text" id="url" name="url" placeholder="https://www.youtube.com/watch?v=...">
     </p>
-    <p style="text-align:center; color:#888;">— or —</p>
+    <p style="text-align:center; color:var(--strat-muted-text);">— or —</p>
     <p>
         <label for="file">Upload a video file</label><br>
         <input type="file" id="file" name="file">
-        <br><small style="color:#666;">Max 50MB. Allowed types: MP4, WebM.</small>
+        <br><small style="color:var(--strat-muted-text);">Max 50MB. Allowed types: MP4, WebM.</small>
     </p>
     <button type="submit">Add video</button>
 </form>

@@ -7,7 +7,7 @@
 ?>
 <p><a href="<?= e(route('/admin/users')) ?>">&larr; Users</a></p>
 <h1>Merge Accounts</h1>
-<p style="color:#666; max-width:600px;">
+<p style="color:var(--sc-text-muted); max-width:600px;">
     Combines two duplicate accounts into one: every post, page, event,
     upload, friend/follow, badge, role, and reputation point the "merge
     away" account has ever earned moves to the "keep" account, then the

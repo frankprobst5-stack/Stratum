@@ -59,7 +59,7 @@ $formatBytes = static function (int $bytes): string {
         Last run: <?= e($lastCronRun) ?>
     <?php else: ?>
         <span style="color:#c0392b;">Cron has never run.</span>
-        <small style="color:#888;">See <code>docs/</code> for the crontab line to add on real hosting.</small>
+        <small style="color:var(--sc-text-muted);">See <code>docs/</code> for the crontab line to add on real hosting.</small>
     <?php endif; ?>
 </p>
 

@@ -43,7 +43,7 @@
             </tr>
         <?php endforeach; ?>
         <?php if ($pending === []): ?>
-            <tr><td colspan="5" style="color:#888;">No pending applications.</td></tr>
+            <tr><td colspan="5" style="color:var(--sc-text-muted);">No pending applications.</td></tr>
         <?php endif; ?>
     </tbody>
 </table>
@@ -68,7 +68,7 @@
             </tr>
         <?php endforeach; ?>
         <?php if ($reviewed === []): ?>
-            <tr><td colspan="4" style="color:#888;">No reviewed applications yet.</td></tr>
+            <tr><td colspan="4" style="color:var(--sc-text-muted);">No reviewed applications yet.</td></tr>
         <?php endif; ?>
     </tbody>
 </table>
@@ -100,7 +100,7 @@
             </tr>
         <?php endforeach; ?>
         <?php if ($fields === []): ?>
-            <tr><td colspan="5" style="color:#888;">No custom fields yet — sign-up only asks for username/email/password.</td></tr>
+            <tr><td colspan="5" style="color:var(--sc-text-muted);">No custom fields yet — sign-up only asks for username/email/password.</td></tr>
         <?php endif; ?>
     </tbody>
 </table>

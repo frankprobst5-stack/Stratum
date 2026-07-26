@@ -7,7 +7,7 @@
 ?>
 <p><a href="<?= e(route('/admin/forms')) ?>">&larr; Surveys & Forms</a></p>
 <h1><?= e($form['title']) ?></h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     Status: <strong><?= e($form['status']) ?></strong>
     &middot;
     <a href="<?= e(route('/admin/forms/' . $form['id'] . '/results')) ?>">View submissions</a>
@@ -30,19 +30,19 @@
 
 <h2>Fields</h2>
 <?php if ($fields === []): ?>
-    <p style="color:#888;">No fields yet — add one below.</p>
+    <p style="color:var(--sc-text-muted);">No fields yet — add one below.</p>
 <?php else: ?>
     <ol>
         <?php foreach ($fields as $field): ?>
             <li style="margin-bottom:0.4rem;">
                 <?= e($field['label']) ?>
-                <small style="color:#888;">(<?= e($field['type']) ?><?= $field['required'] ? ', required' : '' ?>)</small>
+                <small style="color:var(--sc-text-muted);">(<?= e($field['type']) ?><?= $field['required'] ? ', required' : '' ?>)</small>
                 <?php if (in_array($field['type'], ['select', 'checkbox'], true) && $field['options'] !== null): ?>
-                    <br><small style="color:#888;">Options: <?= e(str_replace("\n", ', ', trim($field['options']))) ?></small>
+                    <br><small style="color:var(--sc-text-muted);">Options: <?= e(str_replace("\n", ', ', trim($field['options']))) ?></small>
                 <?php endif; ?>
                 <form method="post" action="<?= e(route('/admin/forms/' . $form['id'] . '/fields/' . $field['id'] . '/delete')) ?>" style="display:inline;">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" style="border:none; background:none; color:#888; text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Remove</button>
+                    <button type="submit" style="border:none; background:none; color:var(--sc-text-muted); text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Remove</button>
                 </form>
             </li>
         <?php endforeach; ?>

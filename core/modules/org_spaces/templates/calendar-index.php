@@ -15,10 +15,10 @@ foreach ($events as $event) {
 <p><a href="<?= e(route($base)) ?>">&larr; <?= e($org['name']) ?></a></p>
 
 <h1><?= e($org['name']) ?> — Calendar</h1>
-<p style="color:#888;">Private to <?= e($org['name']) ?>'s members.</p>
+<p style="color:var(--strat-muted-text);">Private to <?= e($org['name']) ?>'s members.</p>
 
 <?php if ($events === []): ?>
-    <p style="color:#888;">No upcoming events.</p>
+    <p style="color:var(--strat-muted-text);">No upcoming events.</p>
 <?php endif; ?>
 
 <?php foreach ($grouped as $day => $dayEvents): ?>
@@ -29,7 +29,7 @@ foreach ($events as $event) {
                 <?= e(substr($event['starts_at'], 11, 5)) ?> —
                 <a href="<?= e(route($base . '/calendar/events/' . $event['id'])) ?>"><?= e($event['title']) ?></a>
                 <?php if (!empty($event['location'])): ?>
-                    <small style="color:#888;">(<?= e($event['location']) ?>)</small>
+                    <small style="color:var(--strat-muted-text);">(<?= e($event['location']) ?>)</small>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

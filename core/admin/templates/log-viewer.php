@@ -10,7 +10,7 @@
 ?>
 <p><a href="<?= e(route('/admin/system/health')) ?>">&larr; System Health</a></p>
 <h1>Logs</h1>
-<p style="color:#666;"><?= $total ?> total entries.</p>
+<p style="color:var(--sc-text-muted);"><?= $total ?> total entries.</p>
 
 <p>
     <a href="<?= e(route('/admin/system/logs')) ?>" style="<?= $level === null ? 'font-weight:bold;' : '' ?>">All</a>
@@ -21,7 +21,7 @@
 </p>
 
 <?php if ($entries === []): ?>
-    <p style="color:#888;">No log entries.</p>
+    <p style="color:var(--sc-text-muted);">No log entries.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>
@@ -35,9 +35,9 @@
         <tbody>
         <?php foreach ($entries as $entry): ?>
             <tr style="border-bottom:1px solid #eee;">
-                <td style="color:<?= $entry['level'] === 'error' ? '#c0392b' : '#666' ?>;"><?= e($entry['level']) ?></td>
+                <td style="color:<?= $entry['level'] === 'error' ? '#c0392b' : 'var(--sc-text-muted)' ?>;"><?= e($entry['level']) ?></td>
                 <td><?= e($entry['message']) ?></td>
-                <td style="max-width:300px; overflow-wrap:break-word; color:#888; font-size:0.85rem;"><?= e((string) ($entry['context'] ?? '')) ?></td>
+                <td style="max-width:300px; overflow-wrap:break-word; color:var(--sc-text-muted); font-size:0.85rem;"><?= e((string) ($entry['context'] ?? '')) ?></td>
                 <td style="white-space:nowrap;"><?= e($entry['created_at']) ?></td>
             </tr>
         <?php endforeach; ?>

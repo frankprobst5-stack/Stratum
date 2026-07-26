@@ -12,14 +12,14 @@
 <?php endif; ?>
 
 <?php if ($playlists === []): ?>
-    <p style="color:#888;">No playlists yet.</p>
+    <p style="color:var(--strat-muted-text);">No playlists yet.</p>
 <?php else: ?>
     <ul>
         <?php foreach ($playlists as $playlist): ?>
             <li style="margin-bottom:0.5rem;">
                 <a href="<?= e(route('/videos/playlists/' . $playlist['slug'])) ?>"><?= e($playlist['title']) ?></a>
                 <?php if (!empty($playlist['description'])): ?>
-                    <br><small style="color:#666;"><?= e($playlist['description']) ?></small>
+                    <br><small style="color:var(--strat-muted-text);"><?= e($playlist['description']) ?></small>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

@@ -30,7 +30,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($advertisers === []): ?>
-        <tr><td colspan="2" style="color:#888;">No advertisers yet.</td></tr>
+        <tr><td colspan="2" style="color:var(--sc-text-muted);">No advertisers yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>
@@ -74,7 +74,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($campaigns === []): ?>
-        <tr><td colspan="5" style="color:#888;">No campaigns yet.</td></tr>
+        <tr><td colspan="5" style="color:var(--sc-text-muted);">No campaigns yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>
@@ -126,7 +126,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($banners === []): ?>
-        <tr><td colspan="8" style="color:#888;">No banners yet.</td></tr>
+        <tr><td colspan="8" style="color:var(--sc-text-muted);">No banners yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

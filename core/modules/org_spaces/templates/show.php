@@ -37,7 +37,7 @@ $base = '/organizations/' . $org['slug'];
         <?php endforeach; ?>
     </ul>
 <?php else: ?>
-    <p style="color:#888;">No officers listed yet.</p>
+    <p style="color:var(--strat-muted-text);">No officers listed yet.</p>
 <?php endif; ?>
 
 <h2>Roster</h2>
@@ -64,10 +64,10 @@ $base = '/organizations/' . $org['slug'];
             <?php endforeach; ?>
         </ul>
     <?php else: ?>
-        <p style="color:#888;">No members yet.</p>
+        <p style="color:var(--strat-muted-text);">No members yet.</p>
     <?php endif; ?>
 <?php else: ?>
-    <p style="color:#888;">Roster is visible to members of this organization.</p>
+    <p style="color:var(--strat-muted-text);">Roster is visible to members of this organization.</p>
 <?php endif; ?>
 
 <?php if ($canManage): ?>
@@ -94,9 +94,9 @@ $base = '/organizations/' . $org['slug'];
 <h2>Announcements</h2>
 
 <?php foreach ($announcements as $announcement): ?>
-    <div style="margin-bottom:1rem; padding:0.75rem; background:#f4f5f7; border-radius:6px;">
+    <div style="margin-bottom:1rem; padding:0.75rem; background:var(--strat-card-bg); border-radius:6px;">
         <strong><?= e($announcement['title']) ?></strong>
-        <span style="color:#888; font-size:0.85rem;"> &middot; <?= e($announcement['authorName']) ?> &middot; <?= e($announcement['created_at']) ?></span>
+        <span style="color:var(--strat-muted-text); font-size:0.85rem;"> &middot; <?= e($announcement['authorName']) ?> &middot; <?= e($announcement['created_at']) ?></span>
         <div style="white-space:pre-wrap; margin:0.5rem 0 0;"><?= raw($announcement['renderedBody']) ?></div>
         <?php if ($canManage): ?>
             <form method="post" action="<?= e(route($base . '/announcements/' . $announcement['id'] . '/delete')) ?>">
@@ -107,7 +107,7 @@ $base = '/organizations/' . $org['slug'];
     </div>
 <?php endforeach; ?>
 <?php if ($announcements === []): ?>
-    <p style="color:#888;">No announcements yet.</p>
+    <p style="color:var(--strat-muted-text);">No announcements yet.</p>
 <?php endif; ?>
 
 <?php if ($canManage): ?>
@@ -120,7 +120,7 @@ $base = '/organizations/' . $org['slug'];
         </p>
         <p>
             <textarea name="body" rows="4" cols="60" required data-bbcode-toolbar></textarea><br>
-            <small style="color:#666;">Supports [b] [i] [u] [url] [quote] [code]</small>
+            <small style="color:var(--strat-muted-text);">Supports [b] [i] [u] [url] [quote] [code]</small>
         </p>
         <button type="submit">Post announcement</button>
     </form>

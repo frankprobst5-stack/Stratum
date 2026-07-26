@@ -18,7 +18,7 @@ $formatBytes = static function (int $bytes): string {
 };
 ?>
 <h1>Backups</h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     A full database dump — every table, every row. Uploaded files
     (gallery photos, downloads, etc.) aren't included; back those up
     separately via your host's own file backup tools.
@@ -38,7 +38,7 @@ $formatBytes = static function (int $bytes): string {
 
 <h2>Existing backups</h2>
 <?php if ($backups === []): ?>
-    <p style="color:#888;">No backups yet.</p>
+    <p style="color:var(--sc-text-muted);">No backups yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>
@@ -60,7 +60,7 @@ $formatBytes = static function (int $bytes): string {
                     &middot;
                     <form method="post" action="<?= e(route('/admin/system/backups/' . $backup['filename'] . '/delete')) ?>" style="display:inline;" onsubmit="return confirm('Delete this backup?');">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" style="border:none; background:none; color:#888; text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Delete</button>
+                        <button type="submit" style="border:none; background:none; color:var(--sc-text-muted); text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Delete</button>
                     </form>
                 </td>
             </tr>

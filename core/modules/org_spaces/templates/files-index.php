@@ -10,10 +10,10 @@ $base = '/organizations/' . $org['slug'];
 <p><a href="<?= e(route($base)) ?>">&larr; <?= e($org['name']) ?></a></p>
 
 <h1><?= e($org['name']) ?> — Files</h1>
-<p style="color:#888;">Private to <?= e($org['name']) ?>'s members.</p>
+<p style="color:var(--strat-muted-text);">Private to <?= e($org['name']) ?>'s members.</p>
 
 <?php if ($files === []): ?>
-    <p style="color:#888;">No files yet.</p>
+    <p style="color:var(--strat-muted-text);">No files yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>
@@ -31,7 +31,7 @@ $base = '/organizations/' . $org['slug'];
                 <td>
                     <a href="<?= e(route($base . '/files/' . $file['id'] . '/download')) ?>"><?= e($file['title']) ?></a>
                     <?php if (!empty($file['description'])): ?>
-                        <div style="color:#888; font-size:0.85rem;"><?= e($file['description']) ?></div>
+                        <div style="color:var(--strat-muted-text); font-size:0.85rem;"><?= e($file['description']) ?></div>
                     <?php endif; ?>
                 </td>
                 <td><?= e($file['uploaderName']) ?></td>

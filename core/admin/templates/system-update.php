@@ -11,10 +11,10 @@
 <h1>System Update</h1>
 
 <p>Current version: <strong><?= e($currentVersion) ?></strong></p>
-<p style="color:#888; font-size:0.85rem;">This server accepts uploads up to <?= e($maxUploadSize) ?>.</p>
+<p style="color:var(--sc-text-muted); font-size:0.85rem;">This server accepts uploads up to <?= e($maxUploadSize) ?>.</p>
 
 <h2>Check for updates</h2>
-<p style="color:#666; font-size:0.85rem;">
+<p style="color:var(--sc-text-muted); font-size:0.85rem;">
     Stratum doesn't phone home to any central server — enter the URL of a small
     JSON manifest (wherever your update packages are announced) and check it
     manually whenever you like.
@@ -32,7 +32,7 @@
             <?php endif; ?>
         </p>
     <?php else: ?>
-        <p style="color:#666;">You're up to date (latest available: v<?= e($checkResult['latestVersion']) ?>).</p>
+        <p style="color:var(--sc-text-muted);">You're up to date (latest available: v<?= e($checkResult['latestVersion']) ?>).</p>
     <?php endif; ?>
 <?php endif; ?>
 
@@ -67,7 +67,7 @@
         <label for="package">Update package (.zip, signed by the Stratum update source)</label><br>
         <input type="file" id="package" name="package" accept=".zip" required>
     </p>
-    <p style="color:#666; font-size:0.85rem;">
+    <p style="color:var(--sc-text-muted); font-size:0.85rem;">
         This updates your site's application files and database schema. Your uploaded
         files, member data, and site settings are never touched by this process.
         A backup of the files being changed is kept automatically.

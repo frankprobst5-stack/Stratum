@@ -11,7 +11,7 @@
         <li><a href="<?= e(route('/calendar/' . $cal['slug'])) ?>"><?= e($cal['name']) ?></a></li>
     <?php endforeach; ?>
     <?php if ($calendars === []): ?>
-        <li style="color:#888;">No calendars yet.</li>
+        <li style="color:var(--sc-text-muted);">No calendars yet.</li>
     <?php endif; ?>
 </ul>
 

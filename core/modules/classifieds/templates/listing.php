@@ -25,7 +25,7 @@
     <div style="white-space:pre-wrap;"><?= e($listing['description']) ?></div>
 <?php endif; ?>
 
-<p style="color:#888;">Posted by <?= e($sellerName) ?></p>
+<p style="color:var(--strat-muted-text);">Posted by <?= e($sellerName) ?></p>
 
 <?php if ($canManage): ?>
     <?php if ($listing['status'] !== 'sold'): ?>

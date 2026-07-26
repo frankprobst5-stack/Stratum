@@ -12,7 +12,7 @@ $addableVideos = array_filter($allVideos, static fn (array $v): bool => !in_arra
 <p><a href="<?= e(route('/videos/playlists')) ?>">&larr; Playlists</a></p>
 <h1><?= e($playlist['title']) ?></h1>
 <?php if (!empty($playlist['description'])): ?>
-    <p style="color:#666;"><?= nl2br(e($playlist['description'])) ?></p>
+    <p style="color:var(--strat-muted-text);"><?= nl2br(e($playlist['description'])) ?></p>
 <?php endif; ?>
 
 <?php if ($canManage): ?>
@@ -23,31 +23,31 @@ $addableVideos = array_filter($allVideos, static fn (array $v): bool => !in_arra
 <?php endif; ?>
 
 <?php if ($items === []): ?>
-    <p style="color:#888;">No videos in this playlist yet.</p>
+    <p style="color:var(--strat-muted-text);">No videos in this playlist yet.</p>
 <?php else: ?>
     <ol>
         <?php foreach ($items as $i => $item): ?>
             <li style="margin-bottom:0.5rem;">
                 <a href="<?= e(route('/videos/' . $item['id'])) ?>"><?= e($item['title']) ?></a>
-                <small style="color:#888;">(<?= (int) $item['view_count'] ?> views)</small>
+                <small style="color:var(--strat-muted-text);">(<?= (int) $item['view_count'] ?> views)</small>
                 <?php if ($canManage): ?>
                     <?php if ($i > 0): ?>
                         <form method="post" action="<?= e(route('/videos/playlists/' . $playlist['id'] . '/videos/' . $item['item_id'] . '/move')) ?>" style="display:inline;">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <input type="hidden" name="direction" value="up">
-                            <button type="submit" style="border:none; background:none; color:#888; cursor:pointer; padding:0;">↑</button>
+                            <button type="submit" style="border:none; background:none; color:var(--strat-muted-text); cursor:pointer; padding:0;">↑</button>
                         </form>
                     <?php endif; ?>
                     <?php if ($i < count($items) - 1): ?>
                         <form method="post" action="<?= e(route('/videos/playlists/' . $playlist['id'] . '/videos/' . $item['item_id'] . '/move')) ?>" style="display:inline;">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <input type="hidden" name="direction" value="down">
-                            <button type="submit" style="border:none; background:none; color:#888; cursor:pointer; padding:0;">↓</button>
+                            <button type="submit" style="border:none; background:none; color:var(--strat-muted-text); cursor:pointer; padding:0;">↓</button>
                         </form>
                     <?php endif; ?>
                     <form method="post" action="<?= e(route('/videos/playlists/' . $playlist['id'] . '/videos/' . $item['item_id'] . '/remove')) ?>" style="display:inline;">
                         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                        <button type="submit" style="border:none; background:none; color:#888; text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Remove</button>
+                        <button type="submit" style="border:none; background:none; color:var(--strat-muted-text); text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Remove</button>
                     </form>
                 <?php endif; ?>
             </li>

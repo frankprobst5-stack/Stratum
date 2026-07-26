@@ -9,7 +9,7 @@
 <p><a href="<?= e(route('/forms')) ?>">&larr; Forms</a></p>
 <h1><?= e($form['title']) ?></h1>
 <?php if (!empty($form['description'])): ?>
-    <p style="color:#666;"><?= nl2br(e($form['description'])) ?></p>
+    <p style="color:var(--strat-muted-text);"><?= nl2br(e($form['description'])) ?></p>
 <?php endif; ?>
 
 <?php if ($alreadySubmitted): ?>

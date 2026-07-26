@@ -85,7 +85,7 @@ final class LatestContentBlock implements ConfigurableBlock
 
         $dots = '';
         foreach ($articles as $i => $article) {
-            $dots .= '<button type="button" class="strat-hero-dot" data-index="' . $i . '" style="width:0.5rem;height:0.5rem;border-radius:50%;border:none;background:' . ($i === 0 ? '#333' : '#ccc') . ';margin:0 0.2rem;cursor:pointer;"></button>';
+            $dots .= '<button type="button" class="strat-hero-dot" data-index="' . $i . '" style="width:0.5rem;height:0.5rem;border-radius:50%;border:none;background:' . ($i === 0 ? 'var(--strat-text)' : 'var(--strat-muted-text)') . ';margin:0 0.2rem;cursor:pointer;"></button>';
         }
 
         $prevNext = count($articles) > 1 ? <<<HTML
@@ -102,12 +102,14 @@ final class LatestContentBlock implements ConfigurableBlock
                 var slides = root.querySelectorAll('.strat-hero-slide');
                 var dots = root.querySelectorAll('.strat-hero-dot');
                 var current = 0;
+                var dotMuted = getComputedStyle(document.documentElement).getPropertyValue('--strat-muted-text').trim();
+                var dotActive = getComputedStyle(document.documentElement).getPropertyValue('--strat-text').trim();
                 function show(i) {
                     slides[current].style.display = 'none';
-                    dots[current].style.background = '#ccc';
+                    dots[current].style.background = dotMuted;
                     current = (i + slides.length) % slides.length;
                     slides[current].style.display = 'block';
-                    dots[current].style.background = '#333';
+                    dots[current].style.background = dotActive;
                 }
                 var prev = root.querySelector('.strat-hero-prev');
                 var next = root.querySelector('.strat-hero-next');
@@ -141,8 +143,8 @@ final class LatestContentBlock implements ConfigurableBlock
                 . $thumb
                 . '<div>'
                 . '<a href="' . e(route('/articles/' . $article['slug'])) . '" style="font-weight:600;text-decoration:none;color:inherit;">' . e($article['title']) . '</a>'
-                . (!empty($article['excerpt']) ? '<div style="font-size:0.85rem;color:#666;">' . e($article['excerpt']) . '</div>' : '')
-                . '<div style="font-size:0.75rem;color:#999;">' . e((string) $article['published_at']) . '</div>'
+                . (!empty($article['excerpt']) ? '<div style="font-size:0.85rem;color:var(--strat-muted-text);">' . e($article['excerpt']) . '</div>' : '')
+                . '<div style="font-size:0.75rem;color:var(--strat-muted-text);">' . e((string) $article['published_at']) . '</div>'
                 . '</div>'
                 . '</div>';
         }

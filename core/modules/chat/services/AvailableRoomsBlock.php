@@ -38,7 +38,7 @@ final class AvailableRoomsBlock implements ConfigurableBlock
         foreach ($rooms as $room) {
             $items .= '<li style="margin-bottom:0.4rem;">'
                 . '<a href="' . e(route('/chat/rooms/' . $room['id'])) . '">' . e($room['name']) . '</a>'
-                . ' <small style="color:#888;">(' . (int) $room['member_count'] . ')</small>'
+                . ' <small style="color:var(--strat-muted-text);">(' . (int) $room['member_count'] . ')</small>'
                 . '</li>';
         }
 

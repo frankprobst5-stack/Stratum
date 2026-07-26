@@ -5,10 +5,10 @@
  */
 ?>
 <h1>Trash</h1>
-<p style="color:#888;">Soft-deleted content from across the site. Restoring puts it back exactly where it was — nothing here is ever permanently gone through this screen.</p>
+<p style="color:var(--sc-text-muted);">Soft-deleted content from across the site. Restoring puts it back exactly where it was — nothing here is ever permanently gone through this screen.</p>
 
 <?php if ($items === []): ?>
-    <p style="color:#888;">Nothing in the trash.</p>
+    <p style="color:var(--sc-text-muted);">Nothing in the trash.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>
@@ -23,7 +23,7 @@
         <?php foreach ($items as $item): ?>
             <tr style="border-bottom:1px solid #eee;">
                 <td><?= e($item['label']) ?></td>
-                <td><?= e($item['title']) ?> <small style="color:#888;">(<?= e($item['url']) ?> once restored)</small></td>
+                <td><?= e($item['title']) ?> <small style="color:var(--sc-text-muted);">(<?= e($item['url']) ?> once restored)</small></td>
                 <td><?= e($item['deleted_at']) ?></td>
                 <td>
                     <form method="post" action="<?= e(route('/admin/trash/restore')) ?>">

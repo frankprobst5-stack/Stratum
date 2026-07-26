@@ -7,15 +7,15 @@
  */
 ?>
 <h1>Admin Action Log</h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     Every successful admin-panel change (create/update/delete/toggle
     actions), who made it, and when. Read-only — this doesn't capture
     field-level detail, just who touched what page.
 </p>
-<p style="color:#666;"><?= $total ?> total entries.</p>
+<p style="color:var(--sc-text-muted);"><?= $total ?> total entries.</p>
 
 <?php if ($entries === []): ?>
-    <p style="color:#888;">No admin actions logged yet.</p>
+    <p style="color:var(--sc-text-muted);">No admin actions logged yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>

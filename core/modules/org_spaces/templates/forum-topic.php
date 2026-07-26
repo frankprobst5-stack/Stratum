@@ -29,9 +29,9 @@ $base = '/organizations/' . $org['slug'];
 <?php endif; ?>
 
 <?php foreach ($posts as $post): ?>
-    <div style="margin-bottom:1rem; padding:0.75rem; background:#f4f5f7; border-radius:6px;">
+    <div style="margin-bottom:1rem; padding:0.75rem; background:var(--strat-card-bg); border-radius:6px;">
         <strong><?= e($post['authorName']) ?></strong>
-        <span style="color:#888; font-size:0.85rem;"> &middot; <?= e($post['created_at']) ?></span>
+        <span style="color:var(--strat-muted-text); font-size:0.85rem;"> &middot; <?= e($post['created_at']) ?></span>
         <div style="white-space:pre-wrap; margin:0.5rem 0 0;"><?= raw($post['renderedBody']) ?></div>
         <?php if ($canManage): ?>
             <form method="post" action="<?= e(route($base . '/forum/posts/' . $post['id'] . '/delete')) ?>">
@@ -43,13 +43,13 @@ $base = '/organizations/' . $org['slug'];
 <?php endforeach; ?>
 
 <?php if ($topic['is_locked'] && !$canManage): ?>
-    <p style="color:#888;">This topic is locked.</p>
+    <p style="color:var(--strat-muted-text);">This topic is locked.</p>
 <?php else: ?>
     <h2>Reply</h2>
     <form method="post" action="<?= e(route($base . '/forum/topics/' . $topic['id'] . '/reply')) ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <textarea name="body" rows="4" cols="60" required data-bbcode-toolbar></textarea><br>
-        <small style="color:#666;">Supports [b] [i] [u] [url] [quote] [code]</small><br>
+        <small style="color:var(--strat-muted-text);">Supports [b] [i] [u] [url] [quote] [code]</small><br>
         <button type="submit">Post reply</button>
     </form>
 <?php endif; ?>

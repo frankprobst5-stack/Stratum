@@ -72,7 +72,7 @@ final class BlockConfigForm
             default => '<input type="text" name="' . e($inputName) . '" value="' . e((string) $value) . '" style="width:100%;max-width:28rem;">',
         };
 
-        return '<p style="margin:0.5rem 0;"><label style="display:block;font-size:0.8rem;color:#666;margin-bottom:0.2rem;">' . e($label) . '</label>' . $input . '</p>';
+        return '<p style="margin:0.5rem 0;"><label style="display:block;font-size:0.8rem;color:var(--sc-text-muted);margin-bottom:0.2rem;">' . e($label) . '</label>' . $input . '</p>';
     }
 
     /** @param array<string, string> $options value => label */

@@ -14,8 +14,8 @@
     <a href="<?= e(route('/articles/' . $article['slug'])) ?>">Current version</a>
 </p>
 
-<h1><?= e($article['title']) ?> <small style="color:#888; font-weight:normal;">(revision from <?= e($revision['created_at']) ?>)</small></h1>
-<p style="color:#666; font-size:0.9rem;">
+<h1><?= e($article['title']) ?> <small style="color:var(--strat-muted-text); font-weight:normal;">(revision from <?= e($revision['created_at']) ?>)</small></h1>
+<p style="color:var(--strat-muted-text); font-size:0.9rem;">
     by <?= e($authorName) ?>
     <?php if (!empty($revision['comment'])): ?>
         &middot; <?= e($revision['comment']) ?>

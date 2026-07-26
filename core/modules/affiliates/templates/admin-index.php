@@ -38,7 +38,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($links === []): ?>
-        <tr><td colspan="6" style="color:#888;">No affiliate links yet.</td></tr>
+        <tr><td colspan="6" style="color:var(--sc-text-muted);">No affiliate links yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

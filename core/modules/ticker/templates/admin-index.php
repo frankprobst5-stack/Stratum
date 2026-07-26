@@ -13,7 +13,7 @@ $toDatetimeLocal = static function (?string $value): string {
 };
 ?>
 <h1>Ticker Messages</h1>
-<p style="color:#888;">Rendered in the site header on every page while enabled and within its active window.</p>
+<p style="color:var(--sc-text-muted);">Rendered in the site header on every page while enabled and within its active window.</p>
 
 <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;">
     <thead>
@@ -63,7 +63,7 @@ $toDatetimeLocal = static function (?string $value): string {
             </form>
         <?php endforeach; ?>
         <?php if ($messages === []): ?>
-            <tr><td colspan="7" style="color:#888;">No ticker messages yet.</td></tr>
+            <tr><td colspan="7" style="color:var(--sc-text-muted);">No ticker messages yet.</td></tr>
         <?php endif; ?>
     </tbody>
 </table>

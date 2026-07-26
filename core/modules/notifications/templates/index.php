@@ -28,13 +28,13 @@ $typeLabels = [
 <?php endif; ?>
 
 <?php if ($notifications === []): ?>
-    <p style="color:#888;">Nothing here yet — replies, approvals, and announcements will show up here.</p>
+    <p style="color:var(--strat-muted-text);">Nothing here yet — replies, approvals, and announcements will show up here.</p>
 <?php else: ?>
     <ul style="list-style:none;padding:0;">
         <?php foreach ($notifications as $notification): ?>
             <?php $isUnread = $notification['read_at'] === null; ?>
             <li style="margin-bottom:1rem;border-bottom:1px solid #333;padding:0.75rem;<?= $isUnread ? 'background:#eef3fd;border-left:4px solid #2f6fed;' : 'opacity:0.75;' ?>">
-                <div style="color:#888;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em;">
+                <div style="color:var(--strat-muted-text);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em;">
                     <?= e($typeLabels[$notification['type']] ?? 'Notification') ?>
                     &middot; <?= e($notification['created_at']) ?>
                 </div>

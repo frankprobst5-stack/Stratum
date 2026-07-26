@@ -33,7 +33,7 @@
             <?php endif; ?>
         </p>
     <?php elseif ($isLoggedIn): ?>
-        <p style="color:#888;">This is a premium plan — pay to unlock its benefits.</p>
+        <p style="color:var(--strat-muted-text);">This is a premium plan — pay to unlock its benefits.</p>
     <?php endif; ?>
 <?php endif; ?>
 
@@ -41,7 +41,7 @@
 
 <?php if ($canPay): ?>
     <?php if ($hasPending): ?>
-        <p style="color:#888;">You've indicated you're paying this — an admin will confirm once payment is received.</p>
+        <p style="color:var(--strat-muted-text);">You've indicated you're paying this — an admin will confirm once payment is received.</p>
     <?php else: ?>
         <form method="post" action="<?= e(route('/dues/plans/' . $plan['id'] . '/pay')) ?>">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -49,7 +49,7 @@
         </form>
     <?php endif; ?>
 <?php elseif ($isLoggedIn): ?>
-    <p style="color:#888;">You don't have permission to record a payment here.</p>
+    <p style="color:var(--strat-muted-text);">You don't have permission to record a payment here.</p>
 <?php else: ?>
     <p><a href="<?= e(route('/login')) ?>">Log in</a> to record that you're paying this.</p>
 <?php endif; ?>

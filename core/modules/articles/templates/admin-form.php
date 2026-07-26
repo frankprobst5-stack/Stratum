@@ -50,7 +50,7 @@ $scheduledAtValue = $isScheduled ? substr(str_replace(' ', 'T', $publishedAt), 0
             <label><input type="checkbox" name="remove_featured_image" value="1"> Remove current image</label><br>
         <?php endif; ?>
         <input type="file" name="featured_image" accept="image/jpeg,image/png,image/gif,image/webp">
-        <br><small style="color:#666;">JPEG, PNG, GIF, or WebP, up to 10MB. Used by the front-page "Latest Content" block when this article's category is featured there.</small>
+        <br><small style="color:var(--sc-text-muted);">JPEG, PNG, GIF, or WebP, up to 10MB. Used by the front-page "Latest Content" block when this article's category is featured there.</small>
     </p>
 
     <?php if ($showTags): ?>
@@ -63,14 +63,14 @@ $scheduledAtValue = $isScheduled ? substr(str_replace(' ', 'T', $publishedAt), 0
     <p>
         <label for="body">Body</label><br>
         <textarea id="body" name="body" rows="10" cols="60" required data-bbcode-toolbar><?= e($body) ?></textarea><br>
-        <small style="color:#666;">Supports [b] [i] [u] [url] [quote] [code]</small>
+        <small style="color:var(--sc-text-muted);">Supports [b] [i] [u] [url] [quote] [code]</small>
     </p>
 
     <?php if ($article !== null): ?>
         <p>
             <label for="comment">Edit summary (optional)</label><br>
             <input type="text" id="comment" name="comment" style="width:100%; max-width:500px;" placeholder="What did you change?">
-            <br><small style="color:#666;"><a href="<?= e(route('/articles/' . $article['slug'] . '/history')) ?>">View revision history</a></small>
+            <br><small style="color:var(--sc-text-muted);"><a href="<?= e(route('/articles/' . $article['slug'] . '/history')) ?>">View revision history</a></small>
         </p>
     <?php endif; ?>
 
@@ -80,9 +80,9 @@ $scheduledAtValue = $isScheduled ? substr(str_replace(' ', 'T', $publishedAt), 0
         <label><input type="radio" name="publish_action" value="schedule" <?= $currentAction === 'schedule' ? 'checked' : '' ?>> Schedule for
             <input type="datetime-local" name="scheduled_at" value="<?= e($scheduledAtValue) ?>">
         </label>
-        <small style="color:#666;">(only used if "Schedule for" is selected)</small>
+        <small style="color:var(--sc-text-muted);">(only used if "Schedule for" is selected)</small>
         <?php if ($isPublished): ?>
-            <br><small style="color:#666;">Published <?= e($publishedAt) ?>.</small>
+            <br><small style="color:var(--sc-text-muted);">Published <?= e($publishedAt) ?>.</small>
         <?php endif; ?>
     </p>
 

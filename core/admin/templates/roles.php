@@ -19,7 +19,7 @@
                 <?php foreach ($capabilities as $capability): ?>
                     <th title="<?= e($capability['key']) ?>">
                         <?= e($capability['label']) ?><br>
-                        <small style="font-weight:normal; color:#888;">(<?= e($capability['module_id']) ?>)</small>
+                        <small style="font-weight:normal; color:var(--sc-text-muted);">(<?= e($capability['module_id']) ?>)</small>
                     </th>
                 <?php endforeach; ?>
             </tr>
@@ -27,7 +27,7 @@
         <tbody>
         <?php foreach ($roles as $role): ?>
             <tr style="border-bottom:1px solid #eee;">
-                <td><?= e($role['name']) ?><?= $role['is_builtin'] ? ' <small style="color:#888;">(built-in)</small>' : '' ?></td>
+                <td><?= e($role['name']) ?><?= $role['is_builtin'] ? ' <small style="color:var(--sc-text-muted);">(built-in)</small>' : '' ?></td>
                 <?php foreach ($capabilities as $capability): ?>
                     <td style="text-align:center;">
                         <input

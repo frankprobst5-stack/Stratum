@@ -14,13 +14,13 @@
             <div style="background:#eee; border-radius:4px; width:200px; height:10px;">
                 <div style="background:#2f6fed; border-radius:4px; width:<?= $percent ?>%; height:10px;"></div>
             </div>
-            <small style="color:#888;">
+            <small style="color:var(--strat-muted-text);">
                 <?= e($campaign['currency_code']) ?> <?= e(number_format((float) $campaign['raised'], 2)) ?>
                 raised of <?= e(number_format((float) $campaign['goal_amount'], 2)) ?> goal (<?= $percent ?>%)
             </small>
         </li>
     <?php endforeach; ?>
     <?php if ($campaigns === []): ?>
-        <li style="color:#888;">No donation campaigns yet.</li>
+        <li style="color:var(--strat-muted-text);">No donation campaigns yet.</li>
     <?php endif; ?>
 </ul>

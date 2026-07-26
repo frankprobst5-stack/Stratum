@@ -5,7 +5,7 @@
  */
 ?>
 <h1>Badges</h1>
-<p style="color:#666;">Achievement badges are awarded to individual members from their user detail page (Users &rarr; a member &rarr; Badges).</p>
+<p style="color:var(--sc-text-muted);">Achievement badges are awarded to individual members from their user detail page (Users &rarr; a member &rarr; Badges).</p>
 
 <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
     <thead>
@@ -27,7 +27,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($badges === []): ?>
-        <tr><td colspan="2" style="color:#888;">No badges defined yet.</td></tr>
+        <tr><td colspan="2" style="color:var(--sc-text-muted);">No badges defined yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

@@ -32,7 +32,7 @@
                 <?php if ($plan['is_premium']): ?>
                     <span style="color:#0a7d2c;">Grants <code><?= e($plan['grants_capability_key'] ?? '—') ?></code></span>
                 <?php else: ?>
-                    <span style="color:#888;">—</span>
+                    <span style="color:var(--sc-text-muted);">—</span>
                 <?php endif; ?>
             </td>
             <td>
@@ -44,7 +44,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($plans === []): ?>
-        <tr><td colspan="6" style="color:#888;">No plans yet.</td></tr>
+        <tr><td colspan="6" style="color:var(--sc-text-muted);">No plans yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>
@@ -79,7 +79,7 @@
     </p>
     <p>
         <label><input type="checkbox" name="is_premium" value="1" onchange="document.getElementById('grants_capability_row').style.display = this.checked ? 'block' : 'none';"> Premium membership</label><br>
-        <small style="color:#666;">While a member's payment for this plan is current, they automatically get the capability picked below — and it's automatically taken away once their payment lapses.</small>
+        <small style="color:var(--sc-text-muted);">While a member's payment for this plan is current, they automatically get the capability picked below — and it's automatically taken away once their payment lapses.</small>
     </p>
     <p id="grants_capability_row" style="display:none;">
         <label for="grants_capability_key">Grants capability</label><br>
@@ -98,7 +98,7 @@
     <?php foreach ($pending as $payment): ?>
         <li>
             <?= e($payment['payerName']) ?> — <?= e($payment['plan_name']) ?>
-            <small style="color:#888;">(submitted <?= e($payment['created_at']) ?>)</small>
+            <small style="color:var(--sc-text-muted);">(submitted <?= e($payment['created_at']) ?>)</small>
             <form method="post" action="<?= e(route('/admin/dues/payments/' . $payment['id'] . '/confirm')) ?>" style="display:inline;">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <input type="text" name="amount_paid" placeholder="Amount paid" size="8" required>
@@ -109,7 +109,7 @@
         </li>
     <?php endforeach; ?>
     <?php if ($pending === []): ?>
-        <li style="color:#888;">Nothing pending.</li>
+        <li style="color:var(--sc-text-muted);">Nothing pending.</li>
     <?php endif; ?>
 </ul>
 
@@ -120,10 +120,10 @@
             <?= e($payment['payerName']) ?> — <?= e($payment['plan_name']) ?>
             — <?= e(number_format((float) $payment['amount_paid'], 2)) ?>
             <?php if (!empty($payment['period_label'])): ?>(<?= e($payment['period_label']) ?>)<?php endif; ?>
-            <small style="color:#888;">confirmed <?= e($payment['confirmed_at']) ?></small>
+            <small style="color:var(--sc-text-muted);">confirmed <?= e($payment['confirmed_at']) ?></small>
         </li>
     <?php endforeach; ?>
     <?php if ($paid === []): ?>
-        <li style="color:#888;">No confirmed payments yet.</li>
+        <li style="color:var(--sc-text-muted);">No confirmed payments yet.</li>
     <?php endif; ?>
 </ul>

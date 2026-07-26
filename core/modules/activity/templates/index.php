@@ -11,7 +11,7 @@ foreach ($items as $item) {
 <h1>Recent Activity</h1>
 
 <?php if ($items === []): ?>
-    <p style="color:#888;">Nothing has happened yet.</p>
+    <p style="color:var(--strat-muted-text);">Nothing has happened yet.</p>
 <?php endif; ?>
 
 <?php foreach ($grouped as $day => $dayItems): ?>
@@ -19,8 +19,8 @@ foreach ($items as $item) {
     <ul style="list-style:none;padding:0;">
         <?php foreach ($dayItems as $item): ?>
             <li style="margin-bottom:0.75rem;border-bottom:1px solid #333;padding-bottom:0.75rem;">
-                <span style="color:#888;font-size:0.8rem;"><?= e(substr($item['created_at'], 11, 5)) ?></span>
-                <span style="color:#888;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em;margin-left:0.5rem;"><?= e($item['label']) ?></span>
+                <span style="color:var(--strat-muted-text);font-size:0.8rem;"><?= e(substr($item['created_at'], 11, 5)) ?></span>
+                <span style="color:var(--strat-muted-text);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.03em;margin-left:0.5rem;"><?= e($item['label']) ?></span>
                 <div>
                     <?php if ($item['content_type'] === 'member'): ?>
                         <strong><?= e($item['title']) ?></strong> <?= e($item['verb']) ?>

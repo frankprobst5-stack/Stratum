@@ -33,7 +33,7 @@
     </video>
 <?php endif; ?>
 
-<p style="color:#888;"><?= (int) $video['view_count'] ?> views</p>
+<p style="color:var(--strat-muted-text);"><?= (int) $video['view_count'] ?> views</p>
 
 <?php if (!empty($video['description'])): ?>
     <div style="white-space:pre-wrap;"><?= e($video['description']) ?></div>
@@ -44,9 +44,9 @@
 <h2>Comments (<?= count($comments) ?>)</h2>
 
 <?php foreach ($comments as $comment): ?>
-    <div style="margin-bottom:1rem; padding:0.75rem; background:#f4f5f7; border-radius:6px;">
+    <div style="margin-bottom:1rem; padding:0.75rem; background:var(--strat-card-bg); border-radius:6px;">
         <strong><?= e($comment['authorName']) ?></strong>
-        <span style="color:#888; font-size:0.85rem;"> &middot; <?= e($comment['created_at']) ?></span>
+        <span style="color:var(--strat-muted-text); font-size:0.85rem;"> &middot; <?= e($comment['created_at']) ?></span>
         <p style="white-space:pre-wrap; margin:0.5rem 0 0;"><?= e($comment['body']) ?></p>
     </div>
 <?php endforeach; ?>
@@ -64,7 +64,7 @@
         <button type="submit">Post comment</button>
     </form>
 <?php elseif ($isLoggedIn): ?>
-    <p style="color:#888;">You don't have permission to comment.</p>
+    <p style="color:var(--strat-muted-text);">You don't have permission to comment.</p>
 <?php else: ?>
     <p><a href="<?= e(route('/login')) ?>">Log in</a> to comment.</p>
 <?php endif; ?>

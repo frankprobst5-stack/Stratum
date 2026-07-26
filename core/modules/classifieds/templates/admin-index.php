@@ -11,7 +11,7 @@
         <li><?= e($category['name']) ?></li>
     <?php endforeach; ?>
     <?php if ($categories === []): ?>
-        <li style="color:#888;">No categories yet.</li>
+        <li style="color:var(--sc-text-muted);">No categories yet.</li>
     <?php endif; ?>
 </ul>
 
@@ -22,4 +22,4 @@
     <button type="submit">Add category</button>
 </form>
 
-<p style="color:#666;">Individual listings are moderated inline on their own page (delete/mark-sold buttons appear there for accounts with the manage capability).</p>
+<p style="color:var(--sc-text-muted);">Individual listings are moderated inline on their own page (delete/mark-sold buttons appear there for accounts with the manage capability).</p>

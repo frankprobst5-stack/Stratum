@@ -13,7 +13,7 @@
         <li><?= e($category['name']) ?></li>
     <?php endforeach; ?>
     <?php if ($categories === []): ?>
-        <li style="color:#888;">No categories yet.</li>
+        <li style="color:var(--sc-text-muted);">No categories yet.</li>
     <?php endif; ?>
 </ul>
 
@@ -50,7 +50,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($links === []): ?>
-        <tr><td colspan="5" style="color:#888;">No links yet.</td></tr>
+        <tr><td colspan="5" style="color:var(--sc-text-muted);">No links yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

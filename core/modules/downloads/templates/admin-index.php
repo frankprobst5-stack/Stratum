@@ -19,12 +19,12 @@
             </li>
         <?php endforeach; ?>
         <?php if ($category['files'] === []): ?>
-            <li style="color:#888;">No files yet.</li>
+            <li style="color:var(--sc-text-muted);">No files yet.</li>
         <?php endif; ?>
     </ul>
 <?php endforeach; ?>
 <?php if ($categories === []): ?>
-    <p style="color:#888;">No categories yet.</p>
+    <p style="color:var(--sc-text-muted);">No categories yet.</p>
 <?php endif; ?>
 
 <h2>Add a category</h2>

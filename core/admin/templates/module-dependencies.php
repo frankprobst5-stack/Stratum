@@ -25,7 +25,7 @@
             </td>
             <td>
                 <?php if ($module['requires'] === []): ?>
-                    <span style="color:#888;">—</span>
+                    <span style="color:var(--sc-text-muted);">—</span>
                 <?php else: ?>
                     <?php foreach ($module['requires'] as $dep): ?>
                         <span style="<?= $dep['enabled'] ? '' : 'color:#c0392b;' ?>">
@@ -36,10 +36,10 @@
             </td>
             <td>
                 <?php if ($module['requiredBy'] === []): ?>
-                    <span style="color:#888;">—</span>
+                    <span style="color:var(--sc-text-muted);">—</span>
                 <?php else: ?>
                     <?php foreach ($module['requiredBy'] as $dep): ?>
-                        <?= e($dep['name']) ?><?= $dep['enabled'] ? '' : ' <small style="color:#888;">(disabled)</small>' ?><br>
+                        <?= e($dep['name']) ?><?= $dep['enabled'] ? '' : ' <small style="color:var(--sc-text-muted);">(disabled)</small>' ?><br>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </td>

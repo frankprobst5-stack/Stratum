@@ -27,7 +27,7 @@ $builtInThemes = array_filter($themes, static fn (array $t): bool => !$t['custom
             <td>
                 <?= e($theme['name']) ?> <code>(<?= e($theme['id']) ?>)</code>
                 <?php if ($theme['description'] !== ''): ?>
-                    <br><small style="color:#666;"><?= e($theme['description']) ?></small>
+                    <br><small style="color:var(--sc-text-muted);"><?= e($theme['description']) ?></small>
                 <?php endif; ?>
             </td>
             <td><?= $theme['custom'] ? 'Custom' : 'Built-in' ?></td>
@@ -52,7 +52,7 @@ $builtInThemes = array_filter($themes, static fn (array $t): bool => !$t['custom
 </table>
 
 <h2>Create a child theme</h2>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     A child theme starts out identical to whichever built-in theme you base it on —
     no files to write by hand. Activate it, then customize it over time by adding
     <code>overrides/{module}/{template}.php</code> files (or a full <code>templates/layout.php</code>)
@@ -61,7 +61,7 @@ $builtInThemes = array_filter($themes, static fn (array $t): bool => !$t['custom
 <form method="post" action="<?= e(route('/admin/themes/create-child')) ?>" style="max-width:28rem;">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Base on
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Base on
             <select name="parent_id" required style="width:100%;">
                 <?php foreach ($builtInThemes as $theme): ?>
                     <option value="<?= e($theme['id']) ?>"><?= e($theme['name']) ?></option>
@@ -70,17 +70,17 @@ $builtInThemes = array_filter($themes, static fn (array $t): bool => !$t['custom
         </label>
     </p>
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Theme id (lowercase, no spaces)
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Theme id (lowercase, no spaces)
             <input type="text" name="id" required pattern="[a-z][a-z0-9_-]*" placeholder="my_club_theme" style="width:100%;">
         </label>
     </p>
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Display name
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Display name
             <input type="text" name="name" placeholder="My Club Theme" style="width:100%;">
         </label>
     </p>
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Description
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Description
             <input type="text" name="description" style="width:100%;">
         </label>
     </p>
@@ -88,7 +88,7 @@ $builtInThemes = array_filter($themes, static fn (array $t): bool => !$t['custom
 </form>
 
 <h2>Upload a theme</h2>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     A theme is a zip with a <code>theme.json</code> at its root, plus a <code>templates/layout.php</code> —
     unless <code>theme.json</code> declares a <code>"parent"</code> (a built-in theme's id), in which case
     <code>templates/layout.php</code> is optional and the parent's is inherited.

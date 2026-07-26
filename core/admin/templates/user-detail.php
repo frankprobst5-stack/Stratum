@@ -12,7 +12,7 @@
 ?>
 <p><a href="<?= e(route('/admin/users')) ?>">&larr; Users</a></p>
 <h1><?= e($user['username']) ?></h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     <?= e($user['email']) ?>
     &middot; Joined <?= e($user['created_at']) ?>
 </p>
@@ -35,7 +35,7 @@
 
 <h2>Badges</h2>
 <?php if ($memberBadges === []): ?>
-    <p style="color:#888;">No badges yet.</p>
+    <p style="color:var(--sc-text-muted);">No badges yet.</p>
 <?php else: ?>
     <ul>
         <?php foreach ($memberBadges as $badge): ?>
@@ -44,10 +44,10 @@
                     <img src="<?= e($badge['icon_url']) ?>" alt="" style="width:18px; height:18px; vertical-align:middle;">
                 <?php endif; ?>
                 <?= e($badge['name']) ?>
-                <small style="color:#888;">(awarded <?= e($badge['awarded_at']) ?>)</small>
+                <small style="color:var(--sc-text-muted);">(awarded <?= e($badge['awarded_at']) ?>)</small>
                 <form method="post" action="<?= e(route('/admin/users/' . $user['id'] . '/badges/' . $badge['id'] . '/revoke')) ?>" style="display:inline;">
                     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                    <button type="submit" style="border:none; background:none; color:#888; text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Revoke</button>
+                    <button type="submit" style="border:none; background:none; color:var(--sc-text-muted); text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Revoke</button>
                 </form>
             </li>
         <?php endforeach; ?>
@@ -67,21 +67,21 @@
 <?php endif; ?>
 
 <h2>Staff notes</h2>
-<p style="color:#888; font-size:0.9rem;">Visible to admins only — reminders, handoff notes, ongoing-issue tracking for this member.</p>
+<p style="color:var(--sc-text-muted); font-size:0.9rem;">Visible to admins only — reminders, handoff notes, ongoing-issue tracking for this member.</p>
 
 <?php if ($notes === []): ?>
-    <p style="color:#888;">No notes yet.</p>
+    <p style="color:var(--sc-text-muted);">No notes yet.</p>
 <?php endif; ?>
 
 <?php foreach ($notes as $note): ?>
-    <div style="margin-bottom:0.75rem; padding:0.6rem 0.85rem; background:#f4f5f7; border-radius:6px;">
+    <div style="margin-bottom:0.75rem; padding:0.6rem 0.85rem; background:var(--sc-bg-surface); border-radius:6px;">
         <div style="white-space:pre-wrap;"><?= e($note['body']) ?></div>
-        <p style="margin:0.4rem 0 0; color:#888; font-size:0.85rem;">
+        <p style="margin:0.4rem 0 0; color:var(--sc-text-muted); font-size:0.85rem;">
             <?= e($note['authorName']) ?> &middot; <?= e($note['created_at']) ?>
             &middot;
             <form method="post" action="<?= e(route('/admin/users/' . $user['id'] . '/notes/' . $note['id'] . '/delete')) ?>" style="display:inline;">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-                <button type="submit" style="border:none; background:none; color:#888; text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Delete</button>
+                <button type="submit" style="border:none; background:none; color:var(--sc-text-muted); text-decoration:underline; cursor:pointer; padding:0; font-size:0.85rem;">Delete</button>
             </form>
         </p>
     </div>

@@ -5,7 +5,7 @@
  */
 ?>
 <h1>Chat</h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     Admin-created rooms are permanent and can be public or private. Member-
     created rooms are always public and disappear on their own once
     everyone's left — you can still remove one early if needed. You can
@@ -24,9 +24,9 @@
                     <option value="private" <?= $room['visibility'] === 'private' ? 'selected' : '' ?>>Private</option>
                 </select>
             <?php else: ?>
-                <small style="color:#999;">Member room &middot; always public</small>
+                <small style="color:var(--sc-text-muted);">Member room &middot; always public</small>
             <?php endif; ?>
-            <small style="color:#999;"><?= (int) $room['member_count'] ?> member<?= (int) $room['member_count'] === 1 ? '' : 's' ?></small>
+            <small style="color:var(--sc-text-muted);"><?= (int) $room['member_count'] ?> member<?= (int) $room['member_count'] === 1 ? '' : 's' ?></small>
             <button type="submit">Save</button>
         </form>
         <form method="post" action="<?= e(route('/admin/chat/' . $room['id'] . '/delete')) ?>" style="display:inline; margin-top:0.4rem;">
@@ -48,7 +48,7 @@
                         </li>
                     <?php endforeach; ?>
                     <?php if ($room['members'] === []): ?>
-                        <li style="color:#999;">No members yet.</li>
+                        <li style="color:var(--sc-text-muted);">No members yet.</li>
                     <?php endif; ?>
                 </ul>
                 <form method="post" action="<?= e(route('/admin/chat/' . $room['id'] . '/members/add')) ?>" style="display:flex; gap:0.4rem;">
@@ -61,24 +61,24 @@
     </div>
 <?php endforeach; ?>
 <?php if ($rooms === []): ?>
-    <p style="color:#888;">No chat rooms yet.</p>
+    <p style="color:var(--sc-text-muted);">No chat rooms yet.</p>
 <?php endif; ?>
 
 <h2>Create an admin room</h2>
 <form method="post" action="<?= e(route('/admin/chat/create')) ?>" style="max-width:28rem;">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Room name
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Room name
             <input type="text" name="name" required style="width:100%;">
         </label>
     </p>
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Topic (optional)
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Topic (optional)
             <input type="text" name="topic" style="width:100%;">
         </label>
     </p>
     <p>
-        <label style="display:block;font-size:0.85rem;color:#666;">Visibility
+        <label style="display:block;font-size:0.85rem;color:var(--sc-text-muted);">Visibility
             <select name="visibility">
                 <option value="public">Public</option>
                 <option value="private">Private</option>

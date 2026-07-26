@@ -10,15 +10,15 @@ $base = '/organizations/' . $org['slug'];
 <p><a href="<?= e(route($base)) ?>">&larr; <?= e($org['name']) ?></a></p>
 
 <h1><?= e($org['name']) ?> — Gallery</h1>
-<p style="color:#888;">Private to <?= e($org['name']) ?>'s members.</p>
+<p style="color:var(--strat-muted-text);">Private to <?= e($org['name']) ?>'s members.</p>
 
 <?php if ($albums === []): ?>
-    <p style="color:#888;">No albums yet.</p>
+    <p style="color:var(--strat-muted-text);">No albums yet.</p>
 <?php else: ?>
     <div style="display:flex; flex-wrap:wrap; gap:1rem;">
         <?php foreach ($albums as $album): ?>
             <a href="<?= e(route($base . '/gallery/albums/' . $album['id'])) ?>" style="display:block; width:160px; text-decoration:none; color:inherit;">
-                <div style="background:#f4f5f7; border-radius:6px; padding:1rem; text-align:center;">
+                <div style="background:var(--strat-card-bg); border-radius:6px; padding:1rem; text-align:center;">
                     <?= e($album['title']) ?>
                 </div>
             </a>

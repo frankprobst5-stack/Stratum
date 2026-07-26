@@ -13,16 +13,16 @@
  */
 use Stratum\Core\BlockConfigForm;
 ?>
-<div class="strat-placement-card" draggable="true" data-placement-id="<?= (int) $placement['id'] ?>" style="border:1px solid #ddd;border-radius:6px;padding:0.75rem;margin-bottom:0.5rem;background:#fff;cursor:grab;">
+<div class="strat-placement-card" draggable="true" data-placement-id="<?= (int) $placement['id'] ?>" style="border:1px solid var(--sc-border-color);border-radius:6px;padding:0.75rem;margin-bottom:0.5rem;background:var(--sc-bg-card);cursor:grab;">
     <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong style="font-size:0.85rem;"><?= e($placement['block_type']) ?></strong>
-        <span style="font-size:0.75rem;color:#888;"><?= $placement['is_enabled'] ? 'Enabled' : 'Disabled' ?></span>
+        <span style="font-size:0.75rem;color:var(--sc-text-muted);"><?= $placement['is_enabled'] ? 'Enabled' : 'Disabled' ?></span>
     </div>
 
     <form method="post" action="<?= e(route('/admin/blocks/' . $placement['id'] . '/config')) ?>" style="margin-top:0.5rem;">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <p style="margin:0.5rem 0;">
-            <label style="display:block;font-size:0.8rem;color:#666;margin-bottom:0.2rem;">Page scope</label>
+            <label style="display:block;font-size:0.8rem;color:var(--sc-text-muted);margin-bottom:0.2rem;">Page scope</label>
             <input type="text" name="page_scope" value="<?= e($placement['page_scope']) ?>" style="width:100%;max-width:28rem;" placeholder="site_wide">
         </p>
         <?php if ($configFields !== []): ?>

@@ -10,6 +10,6 @@
         <li><a href="<?= e(route('/organizations/' . $org['slug'])) ?>"><?= e($org['name']) ?></a></li>
     <?php endforeach; ?>
     <?php if ($orgs === []): ?>
-        <li style="color:#888;">No organizations yet.</li>
+        <li style="color:var(--strat-muted-text);">No organizations yet.</li>
     <?php endif; ?>
 </ul>

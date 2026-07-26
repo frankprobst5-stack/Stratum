@@ -23,7 +23,7 @@ $base = '/organizations/' . $org['slug'];
 <?php endif; ?>
 
 <?php if ($photos === []): ?>
-    <p style="color:#888;">No photos in this album.</p>
+    <p style="color:var(--strat-muted-text);">No photos in this album.</p>
 <?php else: ?>
     <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
         <?php foreach ($photos as $photo): ?>

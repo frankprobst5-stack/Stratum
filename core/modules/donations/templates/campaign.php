@@ -31,7 +31,7 @@
 
 <?php if ($canContribute): ?>
     <?php if ($hasPending): ?>
-        <p style="color:#888;">You've indicated you're donating — an admin will confirm once the contribution is received.</p>
+        <p style="color:var(--strat-muted-text);">You've indicated you're donating — an admin will confirm once the contribution is received.</p>
     <?php else: ?>
         <form method="post" action="<?= e(route('/donations/campaigns/' . $campaign['id'] . '/contribute')) ?>">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
@@ -39,7 +39,7 @@
         </form>
     <?php endif; ?>
 <?php elseif ($isLoggedIn): ?>
-    <p style="color:#888;">You don't have permission to record a donation here.</p>
+    <p style="color:var(--strat-muted-text);">You don't have permission to record a donation here.</p>
 <?php else: ?>
     <p><a href="<?= e(route('/login')) ?>">Log in</a> to record that you're donating.</p>
 <?php endif; ?>

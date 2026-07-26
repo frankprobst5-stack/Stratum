@@ -5,7 +5,7 @@
  */
 ?>
 <h1>Sponsor Blocks</h1>
-<p style="color:#888;">Active sponsors render together as a logo strip in the site footer.</p>
+<p style="color:var(--sc-text-muted);">Active sponsors render together as a logo strip in the site footer.</p>
 
 <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
     <thead>
@@ -41,7 +41,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($sponsors === []): ?>
-        <tr><td colspan="7" style="color:#888;">No sponsors yet.</td></tr>
+        <tr><td colspan="7" style="color:var(--sc-text-muted);">No sponsors yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

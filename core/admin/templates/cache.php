@@ -19,7 +19,7 @@ $formatBytes = static function (int $bytes): string {
 };
 ?>
 <h1>Page Cache</h1>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     Caches the full rendered HTML of public pages for logged-out
     visitors only — never for members or admins, and never a page
     containing a form (anything with a CSRF token is refused

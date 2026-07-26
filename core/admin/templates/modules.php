@@ -50,7 +50,7 @@
 </table>
 
 <h2>Addons</h2>
-<p style="color:#666;">
+<p style="color:var(--sc-text-muted);">
     An addon is a zip built to the same module shape every built-in module already uses.
     <a href="<?= e(route('/admin/modules/addons/starter')) ?>">Download the starter addon</a> for a working
     example to build from.

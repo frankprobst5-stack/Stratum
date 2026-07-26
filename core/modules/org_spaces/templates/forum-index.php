@@ -10,10 +10,10 @@ $base = '/organizations/' . $org['slug'];
 <p><a href="<?= e(route($base)) ?>">&larr; <?= e($org['name']) ?></a></p>
 
 <h1><?= e($org['name']) ?> — Forum</h1>
-<p style="color:#888;">This forum is private to <?= e($org['name']) ?>'s members.</p>
+<p style="color:var(--strat-muted-text);">This forum is private to <?= e($org['name']) ?>'s members.</p>
 
 <?php if ($topics === []): ?>
-    <p style="color:#888;">No topics yet.</p>
+    <p style="color:var(--strat-muted-text);">No topics yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>
@@ -49,7 +49,7 @@ $base = '/organizations/' . $org['slug'];
     </p>
     <p>
         <textarea name="body" rows="4" cols="60" required data-bbcode-toolbar></textarea><br>
-        <small style="color:#666;">Supports [b] [i] [u] [url] [quote] [code]</small>
+        <small style="color:var(--strat-muted-text);">Supports [b] [i] [u] [url] [quote] [code]</small>
     </p>
     <button type="submit">Post topic</button>
 </form>

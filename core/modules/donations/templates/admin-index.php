@@ -33,7 +33,7 @@
         </tr>
     <?php endforeach; ?>
     <?php if ($campaigns === []): ?>
-        <tr><td colspan="4" style="color:#888;">No campaigns yet.</td></tr>
+        <tr><td colspan="4" style="color:var(--sc-text-muted);">No campaigns yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>
@@ -66,7 +66,7 @@
     <?php foreach ($pending as $contribution): ?>
         <li>
             <?= e($contribution['contributorName']) ?> — <?= e($contribution['campaign_title']) ?>
-            <small style="color:#888;">(submitted <?= e($contribution['created_at']) ?>)</small>
+            <small style="color:var(--sc-text-muted);">(submitted <?= e($contribution['created_at']) ?>)</small>
             <form method="post" action="<?= e(route('/admin/donations/contributions/' . $contribution['id'] . '/confirm')) ?>" style="display:inline;">
                 <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                 <input type="text" name="amount" placeholder="Amount" size="8" required>
@@ -76,7 +76,7 @@
         </li>
     <?php endforeach; ?>
     <?php if ($pending === []): ?>
-        <li style="color:#888;">Nothing pending.</li>
+        <li style="color:var(--sc-text-muted);">Nothing pending.</li>
     <?php endif; ?>
 </ul>
 
@@ -86,16 +86,16 @@
         <li>
             <?= e($contribution['contributorName']) ?> — <?= e($contribution['campaign_title']) ?>
             — <?= e(number_format((float) $contribution['amount'], 2)) ?>
-            <small style="color:#888;">confirmed <?= e($contribution['confirmed_at']) ?></small>
+            <small style="color:var(--sc-text-muted);">confirmed <?= e($contribution['confirmed_at']) ?></small>
         </li>
     <?php endforeach; ?>
     <?php if ($confirmed === []): ?>
-        <li style="color:#888;">No confirmed contributions yet.</li>
+        <li style="color:var(--sc-text-muted);">No confirmed contributions yet.</li>
     <?php endif; ?>
 </ul>
 
 <h3>Record a contribution directly</h3>
-<p style="color:#666;">For cash/check contributions, or from someone who isn't a site member — records it as already confirmed.</p>
+<p style="color:var(--sc-text-muted);">For cash/check contributions, or from someone who isn't a site member — records it as already confirmed.</p>
 <form method="post" action="<?= e(route('/admin/donations/contributions')) ?>">
     <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
     <p>

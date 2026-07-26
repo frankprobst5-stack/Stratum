@@ -18,7 +18,7 @@
         </li>
     <?php endforeach; ?>
     <?php if ($orgs === []): ?>
-        <li style="color:#888;">No organizations yet.</li>
+        <li style="color:var(--sc-text-muted);">No organizations yet.</li>
     <?php endif; ?>
 </ul>
 

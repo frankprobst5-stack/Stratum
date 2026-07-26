@@ -8,7 +8,7 @@
 ?>
 <p><a href="<?= e(route('/admin/forms/' . $form['id'])) ?>">&larr; <?= e($form['title']) ?></a></p>
 <h1>Results: <?= e($form['title']) ?></h1>
-<p style="color:#666;"><?= count($submissions) ?> submission<?= count($submissions) === 1 ? '' : 's' ?></p>
+<p style="color:var(--sc-text-muted);"><?= count($submissions) ?> submission<?= count($submissions) === 1 ? '' : 's' ?></p>
 
 <?php if ($tallies !== []): ?>
     <h2>Tallies</h2>
@@ -26,7 +26,7 @@
 
 <h2>Submissions</h2>
 <?php if ($submissions === []): ?>
-    <p style="color:#888;">No submissions yet.</p>
+    <p style="color:var(--sc-text-muted);">No submissions yet.</p>
 <?php else: ?>
     <table border="0" cellpadding="6" style="border-collapse:collapse; width:100%;">
         <thead>

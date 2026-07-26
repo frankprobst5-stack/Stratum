@@ -4,7 +4,7 @@
 <h1>Our Partners</h1>
 
 <?php if ($links === []): ?>
-    <p style="color:#888;">No partner links yet.</p>
+    <p style="color:var(--strat-muted-text);">No partner links yet.</p>
 <?php else: ?>
     <ul>
         <?php foreach ($links as $link): ?>
@@ -13,7 +13,7 @@
                     <?= e($link['label']) ?>
                 </a>
                 <?php if (!empty($link['description'])): ?>
-                    <br><small style="color:#666;"><?= e($link['description']) ?></small>
+                    <br><small style="color:var(--strat-muted-text);"><?= e($link['description']) ?></small>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>

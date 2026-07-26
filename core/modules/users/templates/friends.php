@@ -41,7 +41,7 @@
 
 <h2>Friends (<?= count($friends) ?>)</h2>
 <?php if ($friends === []): ?>
-    <p style="color:#888;">No friends yet.</p>
+    <p style="color:var(--strat-muted-text);">No friends yet.</p>
 <?php else: ?>
     <ul>
         <?php foreach ($friends as $friend): ?>

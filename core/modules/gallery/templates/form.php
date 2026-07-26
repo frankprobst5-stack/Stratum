@@ -18,7 +18,7 @@
     <p>
         <label for="photos">Photos</label><br>
         <input type="file" id="photos" name="photos[]" multiple required>
-        <br><small style="color:#666;">Max 10MB each. Allowed types: JPEG, PNG, GIF, WebP.</small>
+        <br><small style="color:var(--strat-muted-text);">Max 10MB each. Allowed types: JPEG, PNG, GIF, WebP.</small>
     </p>
     <button type="submit">Create album</button>
 </form>
