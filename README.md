@@ -22,16 +22,19 @@ two decades of accumulated cruft along the way.
 
 ## Status
 
-Actively developed. Stages 1 through 8 are shipped — member system,
+Actively developed. Stages 1 through 9 are shipped — member system,
 permissions, forum, wiki, articles, calendar, gallery, downloads,
 classifieds, organization spaces (multi-chapter support), dues/donations/
-premium memberships, advertising, and a full front-end customization layer
-(drag-and-drop block placement, child themes, color/typography/dark-mode
-controls, a real menu builder). Stage 9 (realtime chat, live notifications,
-private messaging) is in progress. See [`docs/roadmap.md`](docs/roadmap.md)
-for the complete, honest build log — every shipped feature is documented
-there with what was built, how it was verified, and what was deliberately
-left out.
+premium memberships, advertising, a full front-end customization layer
+(drag-and-drop block placement, child themes, color/typography controls, a
+real menu builder — the earlier dark-mode toggle was deliberately removed
+in favor of one deliberate dark theme), and realtime chat, private
+messaging, live notifications, and PWA support. See
+[`docs/roadmap.md`](docs/roadmap.md) for the complete, honest build log —
+every shipped feature is documented there with what was built, how it was
+verified, and what was deliberately left out. A real, tracked "Vision
+Parity Backlog" (localization, caching, deeper profile features, RSS
+auto-articles, and more) covers genuine future work, not blockers.
 
 ## Features
 
